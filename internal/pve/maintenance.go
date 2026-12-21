@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -30,8 +31,8 @@ func Maintenance(ctx context.Context, b Backend, profile, node string, baseline 
 			failed = true
 		}
 	}
-	if baseline != nil && (len(baseline) == 0 || baseline[0].Check != "node" || baseline[0].Resource != root || baseline[0].Status != output.DoctorStatusOK) {
-		return nil, fmt.Errorf("%w: expected maintenance baseline for %s", ErrInvalid, root)
+	if baseline != nil && !validBaseline(baseline, root) {
+		return nil, fmt.Errorf("%w: expected complete maintenance baseline for %s", ErrInvalid, root)
 	}
 	nodes, e := b.Nodes(ctx)
 	online := false
@@ -100,6 +101,7 @@ func Maintenance(ctx context.Context, b Backend, profile, node string, baseline 
 			add("dependency", key, output.DoctorStatusWarn, finding)
 		}
 	}
+	add("inventory", root, output.DoctorStatusOK, strconv.Itoa(len(guests)))
 	for _, row := range baseline {
 		if row.Status == output.DoctorStatusUnknown || row.Status == output.DoctorStatusFail {
 			return rows, fmt.Errorf("%w: incomplete or blocked baseline", ErrInvalid)
@@ -116,4 +118,53 @@ func Maintenance(ctx context.Context, b Backend, profile, node string, baseline 
 		return rows, fmt.Errorf("%w: maintenance checks incomplete or blocked", ErrConflict)
 	}
 	return rows, nil
+}
+
+func validBaseline(rows []output.CheckRow, root string) bool {
+	if len(rows) < 3 || rows[0].Check != "node" || rows[0].Resource != root || rows[0].Status != "ok" || rows[1].Check != "access" || rows[1].Resource != root {
+		return false
+	}
+	last := rows[len(rows)-1]
+	seen := map[string]bool{}
+	current := ""
+	for _, r := range rows[2 : len(rows)-1] {
+		switch r.Check {
+		case "guest":
+			parts := strings.Split(strings.TrimPrefix(r.Resource, root+"/"), "/")
+			if !strings.HasPrefix(r.Resource, root+"/") || len(parts) != 2 || (parts[0] != "vm" && parts[0] != "lxc") || r.Status != "ok" || (r.Message != "running" && r.Message != "stopped") {
+				return false
+			}
+			if id, e := strconv.Atoi(parts[1]); e != nil || id <= 0 {
+				return false
+			}
+			if _, ok := seen[r.Resource]; ok {
+				return false
+			}
+			current = r.Resource
+			seen[current] = false
+		case "startup", "dependency":
+			if current == "" || r.Resource != current {
+				return false
+			}
+			if r.Check == "startup" {
+				if seen[current] {
+					return false
+				}
+				seen[current] = true
+			}
+		default:
+			return false
+		}
+	}
+	for _, r := range rows {
+		if r.Status != "ok" && r.Status != "warn" {
+			return false
+		}
+	}
+	for _, complete := range seen {
+		if !complete {
+			return false
+		}
+	}
+	return last.Check == "inventory" && last.Resource == root && last.Status == "ok" && last.Message == strconv.Itoa(len(seen))
 }

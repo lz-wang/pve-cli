@@ -58,7 +58,9 @@ func parseArchiveConfig(raw string) (map[string]any, error) {
 
 // ArchivePlanOptions selects an archive and an independent restore destination.
 type ArchivePlanOptions struct {
-	SourceNode string
+	CopyStorage string
+	copyBytes   uint64
+	SourceNode  string
 	RestoreOptions
 	DiskStorage map[string]string
 }
@@ -106,7 +108,8 @@ func PlanArchiveRestore(ctx context.Context, source BackupReader, target Archive
 	rows, err := source.Backups(ctx, o.SourceNode, storage)
 	found := false
 	for _, r := range rows {
-		if r.VolID == o.Archive && r.Kind == o.Kind {
+		if r.VolID == o.Archive && r.Kind == o.Kind && r.Node == o.SourceNode {
+			o.copyBytes = r.Size
 			found = true
 			plan.VMID = int(r.VMID)
 		}
@@ -153,6 +156,13 @@ func planArchiveDisks(ctx context.Context, b StorageBackend, o ArchivePlanOption
 	}
 	byName := map[string]output.StorageRow{}
 	for _, r := range rows {
+		if r.Storage == o.CopyStorage {
+			if o.copyBytes == 0 || r.Avail < o.copyBytes {
+				add("archive_space", "fail", "cannot confirm space for the archive")
+			} else {
+				r.Avail -= o.copyBytes
+			}
+		}
 		byName[r.Storage] = r
 	}
 	keys := make([]string, 0)

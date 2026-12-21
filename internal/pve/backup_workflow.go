@@ -289,6 +289,7 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 
 	backup, err := w.backups.BackupGuest(ctx, BackupCreateOptions{
 		Kind:    options.Kind,
+		Node:    w.transfers.sourceNode,
 		VMID:    options.VMID,
 		Storage: options.BackupStorage,
 	})
@@ -299,14 +300,19 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 		}
 		return "", output.WorkflowStageResult{Stage: "backup", Status: status, Task: backup.Task, Detail: detailOrError(backup.Error, err)}
 	}
+	reject := func(detail string) output.WorkflowStageResult {
+		stage := failedStage("backup", detail)
+		stage.Task = backup.Task
+		return stage
+	}
 	reader, ok := w.backups.backend.(BackupReader)
 	if !ok {
-		return "", failedStage("backup", "backup listing unavailable")
+		return "", reject("backup listing unavailable")
 	}
 	sourceNode := backup.Node
 	rows, err := reader.Backups(ctx, sourceNode, options.BackupStorage)
 	if err != nil {
-		return "", failedStage("backup", err.Error())
+		return "", reject(err.Error())
 	}
 	// P2: prefer the archive the finished task's log names; the log is the
 	// only record that proves which file vzdump actually wrote.
@@ -314,6 +320,7 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 	var latest output.BackupRow
 	var newestAny output.BackupRow
 	var logMatch *output.BackupRow
+	recent := 0
 	found := false
 	sawAny := false
 	for i, row := range rows {
@@ -327,6 +334,9 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 		if loggedArchive != "" && path.Base(row.VolID) == loggedArchive {
 			logMatch = &rows[i]
 		}
+		if row.CTime >= uint64(started.Unix()) {
+			recent++
+		}
 		if row.CTime >= uint64(started.Unix()) && (!found || row.CTime > latest.CTime) {
 			latest = row
 			found = true
@@ -339,9 +349,12 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 	if loggedArchive != "" {
 		if logMatch == nil {
 			detail := fmt.Sprintf("backup task log names archive %s but the storage inventory does not list it; refusing to guess another archive; re-run with --archive <volid> to continue from a verified archive", loggedArchive)
-			return "", failedStage("backup", detail)
+			return "", reject(detail)
 		}
 		return logMatch.VolID, output.WorkflowStageResult{Stage: "backup", Status: "succeeded", Task: backup.Task, Detail: logMatch.VolID}
+	}
+	if recent > 1 || options.Kind == BackupKindVM {
+		return "", reject("cannot identify a unique backup from the task log. Verify the archive and specify --archive")
 	}
 	if !found {
 		detail := "backup completed but no archive created by this run was listed"
@@ -349,7 +362,7 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 			detail += fmt.Sprintf("; newest older candidate is %s (created %s)", newestAny.VolID, time.Unix(int64(newestAny.CTime), 0).UTC().Format(time.RFC3339))
 		}
 		detail += "; re-run with --archive <volid> to continue from a verified archive"
-		return "", failedStage("backup", detail)
+		return "", reject(detail)
 	}
 	return latest.VolID, output.WorkflowStageResult{Stage: "backup", Status: "succeeded", Task: backup.Task, Detail: latest.VolID}
 }
@@ -422,6 +435,10 @@ func failingChecks(plan output.MigrationPlan) string {
 // validateVMArchive fails closed before transferring a VM that cannot be
 // placed on the requested storage. No attempt is made to emulate passthrough.
 func (w *BackupCopyRestoreWorkflow) validateVMArchive(ctx context.Context, o BackupCopyRestoreOptions, archive string) error {
+	row, err := w.guests.Get(ctx, o.VMID, w.transfers.sourceNode)
+	if err != nil || row.Status != "stopped" || row.Node != w.transfers.sourceNode {
+		return fmt.Errorf("%w: cannot confirm stopped source VM", ErrConflict)
+	}
 	target, ok := w.target.(ArchivePlanBackend)
 	if !ok {
 		return ErrUnavailable
@@ -429,7 +446,7 @@ func (w *BackupCopyRestoreWorkflow) validateVMArchive(ctx context.Context, o Bac
 	if inferBackupVMID(0, archive) != uint64(o.VMID) || inferBackupKind(path.Base(archive)) != BackupKindVM {
 		return fmt.Errorf("%w: source VM does not match archive", ErrConflict)
 	}
-	plan, e := PlanArchiveRestore(ctx, w.transfers.sourceAPI, target, ArchivePlanOptions{SourceNode: w.transfers.sourceNode, RestoreOptions: RestoreOptions{Kind: BackupKindVM, Archive: archive, Node: o.TargetNode, VMID: o.TargetVMID, Storage: o.RestoreStorage, BridgeMap: o.BridgeMap}})
+	plan, e := PlanArchiveRestore(ctx, w.transfers.sourceAPI, target, ArchivePlanOptions{CopyStorage: o.TargetStorage, SourceNode: w.transfers.sourceNode, RestoreOptions: RestoreOptions{Kind: BackupKindVM, Archive: archive, Node: o.TargetNode, VMID: o.TargetVMID, Storage: o.RestoreStorage, BridgeMap: o.BridgeMap}})
 	if e != nil {
 		return e
 	}

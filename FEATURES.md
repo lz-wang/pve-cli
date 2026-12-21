@@ -8,6 +8,7 @@ See [usage](docs/usage.md) for every command, flag, default and argument, and
 - Uploads distinguish explicit destination or digest rejection from uncertain delivery.
 
 - Offline VM copy-restore and read-only node maintenance with JSON baseline comparison.
+- VM workflows check the task log and reserve space in the estimate for the archive. Maintenance checks validate baseline guest counts.
 
 ## Independent HomeLab hosts
 

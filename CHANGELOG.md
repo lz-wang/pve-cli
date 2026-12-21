@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## v3.3.0 - 2026-12-21
+## v3.3.0 - 2026-12-22
 
 - Support offline VM copy-restore with archive preflight and stopped-target checks.
 - Inspect node startup settings, active tasks and external dependencies. Compare recovery to a saved JSON baseline.

@@ -680,6 +680,9 @@ it off. Use a separate empty target ID and explicit guest disk storage.
 Review boot firmware, network isolation and autostart manually. A stopped,
 readable restored VM still reports warning. LXC remains the default.
 
+VM workflows require the task log to identify each new archive. If the log is unavailable, verify the archive before using --archive.
+Keep the complete baseline, including the final inventory count. The report covers only guests visible to the API account.
+
 Check the first report before maintenance. Wait for active tasks, arrange a
 console independent of guest networking and record startup order. After the node
 returns compare the same profile/node against the saved JSON. Missing guests,

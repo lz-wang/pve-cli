@@ -30,3 +30,14 @@ func TestMaintenanceRecovery(t *testing.T) {
 		t.Fatalf("%v %s", e, out.String())
 	}
 }
+
+func TestRejectTruncatedMaintenance(t *testing.T) {
+	b := &commandBackend{nodes: []output.NodeRow{{Name: "n", Status: "online"}}}
+	f := filepath.Join(t.TempDir(), "before.json")
+	if err := os.WriteFile(f, []byte(`[{"check":"node","resource":"n150/n","status":"ok"}]`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if RunWithDependencies([]string{"pve", "--config", writeTwoProfileConfig(t), "--profile", "n150", "node", "maintenance", "n", "--baseline", f}, "test", commandDeps(&bytes.Buffer{}, &bytes.Buffer{}, b)) == nil {
+		t.Fatal("accepted truncated report")
+	}
+}

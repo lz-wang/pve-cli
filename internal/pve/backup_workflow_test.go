@@ -91,6 +91,10 @@ type restoreWorkflowBackend struct {
 func (b *restoreWorkflowBackend) Restore(ctx context.Context, options RestoreOptions) (Task, error) {
 	task, err := b.fakeBackend.Restore(ctx, options)
 	if err == nil {
+		if options.Kind == "vm" {
+			b.vms[options.Node][options.VMID] = &fakeGuest{row: output.GuestRow{Kind: "vm", VMID: uint64(options.VMID), Node: options.Node, Status: "stopped"}}
+			return task, err
+		}
 		if b.lxcs[options.Node] == nil {
 			b.lxcs[options.Node] = map[int]*fakeGuest{}
 		}
@@ -756,5 +760,66 @@ func TestWorkflowRejectRunningVM(t *testing.T) {
 	r, e := w.Run(context.Background(), o)
 	if !errors.Is(e, ErrConflict) || r.Resource != "vm" || r.Status != "failed" {
 		t.Fatalf("%+v %v", r, e)
+	}
+}
+
+type vmArchiveSource struct{ *transferTestAPI }
+
+func (vmArchiveSource) ArchiveConfig(context.Context, string, string) (map[string]any, error) {
+	return map[string]any{"scsi0": "images:x,size=1G"}, nil
+}
+
+func TestOfflineVMWorkflow(t *testing.T) {
+	for _, tc := range []string{"success", "shared capacity", "missing log", "wrong node"} {
+		t.Run(tc, func(t *testing.T) {
+			w, s, d, a, b := workflowHarness(t)
+			repl := strings.NewReplacer("vzdump-lxc", "vzdump-qemu", "tar.zst", "vma.zst")
+			for _, runner := range []*scriptedRunner{a, b} {
+				script := map[string]ssh.Result{}
+				for k, v := range runner.script {
+					v.Stdout = repl.Replace(v.Stdout)
+					script[repl.Replace(k)] = v
+				}
+				runner.script = script
+			}
+			for _, r := range []*output.BackupRow{&s.backupRows["n150"]["local"][0], &d.backupRows["pve8845"]["backup-dst"][0]} {
+				r.VolID = repl.Replace(r.VolID)
+				r.Kind = "vm"
+				r.Format = "vma.zst"
+			}
+			if tc == "wrong node" {
+				s.backupRows["n150"]["local"][0].Node = "other"
+			}
+			s.vms = s.lxcs
+			s.lxcs = nil
+			g := s.vms["n150"][101]
+			g.row.Kind = "vm"
+			const id = "UPID:n150:0000ABCD:00001234:6839F4A1:vzdump:101:root@pam:"
+			g.task = &fakeTask{upid: id}
+			s.backupTask = g.task
+			if tc != "missing log" {
+				s.taskLogPages = map[string][][]output.TaskLogRow{id: {{{Text: "INFO: Creating vzdump archive '/var/lib/vz/dump/vzdump-qemu-101-2026_06_06-00_00_00.vma.zst'"}}}}
+			}
+			d.vms = map[string]map[int]*fakeGuest{"pve8845": {}}
+			st := &d.storageRows["pve8845"][0]
+			st.Content = "backup,images"
+			if tc != "shared capacity" {
+				st.Avail *= 2
+			}
+			w.transfers.sourceAPI = vmArchiveSource{w.transfers.sourceAPI.(*transferTestAPI)}
+			w.guests = NewVMService(s, TaskRunner{}, nil, false)
+			w.target = &restoreTestBackend{d, map[string]any{"onboot": 0}}
+			o := workflowOptions()
+			o.Kind = "vm"
+			o.RestoreStorage = o.TargetStorage
+			r, e := w.Run(context.Background(), o)
+			if tc == "success" {
+				if e != nil || r.Status != "warning" || d.restoreOptions.Kind != "vm" || len(r.Stages) != 4 {
+					t.Fatalf("%+v %v", r, e)
+				}
+			} else if e == nil || len(b.calls) != 0 || r.Stages[0].Task != id {
+				t.Fatalf("%+v %v", r, e)
+			}
+		})
 	}
 }
