@@ -124,6 +124,11 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 				TargetVMID:     c.Int("target-vmid"),
 				BridgeMap:      bridgeMap,
 			})
+			if result.Receipt != nil {
+				result.Receipt.SourceProfile = sides.sourceProfileName
+				result.Receipt.TargetProfile = c.String("to")
+				result.Receipt.TargetNode = sides.targetSSHProfile.Node
+			}
 			if writeErr := output.WriteWorkflowResult(c.App.Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
 				return writeErr
 			}

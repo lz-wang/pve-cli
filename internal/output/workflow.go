@@ -29,6 +29,7 @@ type WorkflowResult struct {
 	Archive    string                `json:"archive,omitempty" yaml:"archive,omitempty"`
 	Status     string                `json:"status" yaml:"status"`
 	Stages     []WorkflowStageResult `json:"stages" yaml:"stages"`
+	Receipt    *BackupReceipt        `json:"receipt,omitempty" yaml:"receipt,omitempty"`
 }
 
 func WriteWorkflowResult(w io.Writer, format string, result WorkflowResult) error {

@@ -77,6 +77,11 @@ func backupCopyCommand(deps Dependencies) *cli.Command {
 				Volid:         volid,
 				TargetStorage: c.String("target-storage"),
 			})
+			if result.Receipt != nil {
+				result.Receipt.SourceProfile = sides.sourceProfileName
+				result.Receipt.TargetProfile = c.String("to")
+				result.Receipt.TargetNode = sides.targetSSHProfile.Node
+			}
 			if writeErr := output.WriteBackupCopyResult(c.App.Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
 				return writeErr
 			}

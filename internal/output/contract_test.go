@@ -28,6 +28,60 @@ func TestStructuredOutputContracts(t *testing.T) {
 		fields []contractField
 	}{
 		{
+			name:  "Inspection",
+			value: Inspection{},
+			fields: []contractField{
+				{"profile", stringType},
+				{"node", stringType},
+				{"kind", stringType},
+				{"vmid", intType},
+				{"upid", stringType},
+				{"task_type", stringType},
+				{"task_status", stringType},
+				{"current_state", stringType},
+				{"identity", stringType},
+				{"status", stringType},
+				{"reason", stringType},
+			},
+		},
+		{
+			name:  "ReceiptCheck",
+			value: ReceiptCheck{},
+			fields: []contractField{
+				{"profile", stringType},
+				{"node", stringType},
+				{"volid", stringType},
+				{"inventory", stringType},
+				{"content", stringType},
+				{"independence", stringType},
+				{"recorded_restore", stringType},
+				{"status", stringType},
+			},
+		},
+		{
+			name:  "BackupReceipt",
+			value: BackupReceipt{},
+			fields: []contractField{
+				{"source_profile", stringType},
+				{"source_node", stringType},
+				{"kind", stringType},
+				{"vmid", uint64Type},
+				{"source_volid", stringType},
+				{"target_profile", stringType},
+				{"target_node", stringType},
+				{"target_volid", stringType},
+				{"recorded_at", int64Type},
+				{"bytes", uint64Type},
+				{"sha256", stringType},
+				{"backup_upid", stringType},
+				{"restore_upid", stringType},
+				{"restore_vmid", intType},
+				{"origin", stringType},
+				{"verification", stringType},
+				{"restore_status", stringType},
+			},
+		},
+		{
 			name: "NodeRow",
 			value: NodeRow{
 				Name: "pve1", Status: "online", CPU: 0.25, Mem: 1024, MaxMem: 2048,
@@ -152,7 +206,7 @@ func TestStructuredOutputContracts(t *testing.T) {
 		},
 		{
 			name: "BackupResult",
-			value: BackupResult{
+			value: BackupResult{Receipt: &BackupReceipt{},
 				Resource: "vm", Status: "succeeded", Error: "example",
 				Kind: "vm", VMID: 100, Node: "pve1", Storage: "backup", Mode: "snapshot", Task: "UPID:pve1:backup",
 				RequestedMode: "snapshot", EffectiveMode: "suspend", EffectiveModeSource: "task_log",
@@ -167,7 +221,7 @@ func TestStructuredOutputContracts(t *testing.T) {
 				{"requested_mode", stringType},
 				{"effective_mode", stringType},
 				{"effective_mode_source", stringType},
-				{"task", stringType},
+				{"task", stringType}, {"receipt", reflect.TypeOf((*BackupReceipt)(nil))},
 			},
 		},
 		{

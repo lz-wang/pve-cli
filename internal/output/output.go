@@ -137,8 +137,9 @@ type BackupResult struct {
 	EffectiveMode string `json:"effective_mode" yaml:"effective_mode"`
 	// EffectiveModeSource names where EffectiveMode came from; empty when
 	// the mode is unknown. Currently "task_log".
-	EffectiveModeSource string `json:"effective_mode_source,omitempty" yaml:"effective_mode_source,omitempty"`
-	Task                string `json:"task,omitempty" yaml:"task,omitempty"`
+	EffectiveModeSource string         `json:"effective_mode_source,omitempty" yaml:"effective_mode_source,omitempty"`
+	Task                string         `json:"task,omitempty" yaml:"task,omitempty"`
+	Receipt             *BackupReceipt `json:"receipt,omitempty" yaml:"receipt,omitempty"`
 }
 
 type RestoreResult struct {

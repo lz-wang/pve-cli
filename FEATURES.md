@@ -10,6 +10,11 @@ See [usage](docs/usage.md) for every command, flag, default and argument, and
 - Offline VM copy-restore and read-only node maintenance with JSON baseline comparison.
 - VM workflows check the task log and reserve space in the estimate for the archive. Maintenance checks validate baseline guest counts.
 
+- Read-only `operation inspect` reports guest task history and current state separately. Unknown outcomes return exit code 5.
+- Save receipts for completed backups, copies and copy-restore workflows. Use `--receipt-sha256` for a new backup.
+- `backup verify-receipt` checks the selected target inventory. Use `--max-age` to limit receipt age and `--sha256` to check content.
+  A matching digest cannot prove physical independence or application recovery.
+
 ## Independent HomeLab hosts
 
 - Read-only status, checks, guest lists, storage usage, tasks, and backup audits

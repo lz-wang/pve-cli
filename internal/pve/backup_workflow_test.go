@@ -814,6 +814,9 @@ func TestOfflineVMWorkflow(t *testing.T) {
 			o.RestoreStorage = o.TargetStorage
 			r, e := w.Run(context.Background(), o)
 			if tc == "success" {
+				if r.Receipt == nil || r.Receipt.Origin != "task_log" || r.Receipt.BackupUPID != id || r.Receipt.RestoreUPID == "" || len(r.Receipt.SHA256) != 64 {
+					t.Fatalf("receipt: %+v", r.Receipt)
+				}
 				if e != nil || r.Status != "warning" || d.restoreOptions.Kind != "vm" || len(r.Stages) != 4 {
 					t.Fatalf("%+v %v", r, e)
 				}

@@ -689,6 +689,46 @@ returns compare the same profile/node against the saved JSON. Missing guests,
 changed running states and incomplete checks return nonzero. Verify services
 separately. Neither command starts guests or reboots nodes.
 
+## Inspect an interrupted guest task
+
+Select the original profile. Supply the expected node, guest type and ID.
+
+```sh
+pve --profile secondary operation inspect "$UPID" --node node2 --type vm --vmid 901 -o json
+```
+
+The command reads task status, task logs and current inventory. It never retries or cancels a task.
+Use it for single-guest qm or vz tasks with a numeric ID.
+A vzdump task also needs a matching archive log entry.
+A successful task can precede a later state change. The current guest may reuse the same ID.
+An absent UPID, missing guest, contradictory evidence or detected ID reuse gives `unknown`.
+The CLI returns 0 for success, 1 for task failure and 5 for running or unknown results.
+
+## Save and check a backup receipt
+
+Save the complete JSON result. Keep the file in a trusted directory. Receipts have no signature.
+
+```sh
+pve --profile primary vm backup 101 --storage local --wait --receipt-sha256 -o json > created.json
+pve --profile primary backup verify-receipt created.json --sha256
+pve backup copy "$VOLID" --from primary --to secondary --target-storage local -o json > copy.json
+pve --profile secondary backup verify-receipt copy.json --max-age 168h --sha256 -o json
+```
+
+Set VOLID to the exact source volume ID. You can also save the JSON result of `backup copy-restore`.
+For VM and LXC backups, use `--wait` to obtain a receipt after success.
+The task log must identify the archive. Without that evidence, the archive fields remain empty.
+Use `--receipt-sha256` with JSON or YAML to read the full archive over SSH.
+A missing digest after a successful backup returns 5 when you request this flag. Check the task before another backup.
+
+Select the target profile explicitly for verification. The default check compares inventory metadata only.
+The age limit applies to the receipt. The recorded_at field stores Unix seconds. Archive age can differ.
+Use `--sha256` to detect a replacement of the same size. Both hash options require SSH bound to the archive node.
+Verification supports file archives on directory storage. PBS snapshots are outside this workflow.
+A historical copy identifies the source archive. Its VMID cannot establish the identity of a current guest.
+A recorded restore result describes the earlier restore stage. Verify boot and applications separately.
+Shared storage or profile aliases can expose the same file on multiple hosts.
+
 <!-- GENERATED_REFERENCE -->
 
 ## Global flags
@@ -1320,6 +1360,7 @@ pve vm backup VMID
 | `--notes-template` | --notes-template value backup notes template |
 | `--bwlimit` | --bwlimit value bandwidth limit in KiB/s (default: 0) |
 | `--protected` | --protected protect the backup from pruning (default: false) |
+| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait (default: false) |
 | `--wait` | --wait wait for async task completion (default: false) |
 | `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
 | `--output`, `-o` | --output value, -o value output format: table,json,yaml |
@@ -1827,6 +1868,7 @@ pve lxc backup VMID
 | `--notes-template` | --notes-template value backup notes template |
 | `--bwlimit` | --bwlimit value bandwidth limit in KiB/s (default: 0) |
 | `--protected` | --protected protect the backup from pruning (default: false) |
+| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait (default: false) |
 | `--wait` | --wait wait for async task completion (default: false) |
 | `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
 | `--output`, `-o` | --output value, -o value output format: table,json,yaml |
@@ -1929,6 +1971,21 @@ pve node get NODE
 | Flag | Description and default |
 |---|---|
 | `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+
+### `pve operation inspect`
+
+Compare a guest task with current inventory without retrying it
+
+```text
+pve operation inspect [UPID]
+```
+
+| Flag | Description and default |
+|---|---|
+| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node value expected task node **Required.** |
+| `--type` | --type value vm or lxc **Required.** |
+| `--vmid` | --vmid value expected guest ID (default: 0) **Required.** |
 
 ### `pve task ls`
 
@@ -2110,6 +2167,20 @@ pve backup audit
 | `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
 | `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
 | `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+
+### `pve backup verify-receipt`
+
+Check a saved backup result against the selected profile
+
+```text
+pve backup verify-receipt RESULT.json
+```
+
+| Flag | Description and default |
+|---|---|
+| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--sha256` | --sha256 compare the recorded hash with the archive over SSH (default: false) |
+| `--max-age` | --max-age value reject older receipts (default: 0s) |
 
 ### `pve backup delete`
 

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v3.4.0 - 2026-12-22
+
+- Inspect guest tasks with `operation inspect`. Compare the task result with current guest state without a retry.
+- Save backup and transfer receipts in structured output. Use `--receipt-sha256` to hash a completed backup over SSH.
+- Check a saved JSON result with `backup verify-receipt`. Check inventory, receipt age and optional SHA-256 evidence separately from restore history.
+
 ## v3.3.0 - 2026-12-22
 
 - Support offline VM copy-restore with archive preflight and stopped-target checks.

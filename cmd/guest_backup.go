@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"fmt"
 	"github.com/urfave/cli/v2"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -20,6 +21,7 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.StringFlag{Name: "notes-template", Usage: "backup notes template"},
 			&cli.UintFlag{Name: "bwlimit", Usage: "bandwidth limit in KiB/s"},
 			&cli.BoolFlag{Name: "protected", Usage: "protect the backup from pruning"},
+			&cli.BoolFlag{Name: "receipt-sha256", Usage: "record the archive SHA-256 over SSH after --wait"},
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 			&cli.StringFlag{Name: "output", Aliases: []string{"o"}, Usage: "output format: table,json,yaml"},
@@ -53,6 +55,9 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
+			if c.Bool("receipt-sha256") && (!c.Bool("wait") || rt.sshRunner == nil || rt.format == "table") {
+				return fmt.Errorf("%w: --receipt-sha256 requires --wait, JSON or YAML output and SSH", pve.ErrInvalid)
+			}
 			result, err := pve.NewBackupService(rt.backend, rt.tasks).BackupGuest(c.Context, pve.BackupCreateOptions{
 				Kind:          kind,
 				VMID:          vmid,
@@ -67,6 +72,16 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 			// A failed submission keeps its unknown/failed status observable:
 			// the structured result survives exactly like RemoteMigrate's.
 			if err == nil || result.Task != "" || result.Status != "" {
+				if rt.format != "table" && result.Status == "succeeded" {
+					var runner pve.CommandRunner
+					if c.Bool("receipt-sha256") {
+						runner = rt.sshRunner
+					}
+					result.Receipt = pve.CreationReceipt(c.Context, rt.backend, rt.profileName, result, runner, rt.sshNode)
+				}
+				if err == nil && c.Bool("receipt-sha256") && (result.Receipt == nil || result.Receipt.SHA256 == "") {
+					err = fmt.Errorf("%w: archive digest unavailable. Check the backup task before any retry", pve.ErrUncertain)
+				}
 				if e := output.WriteBackupResult(rt.stdout, rt.format, result); e != nil {
 					return e
 				}

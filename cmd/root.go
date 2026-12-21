@@ -131,6 +131,7 @@ func NewAppWithBuildInfoAndDependencies(info BuildInfo, deps Dependencies) *cli.
 			categorize("Guests", newLXCCommand(deps)),
 			// Infrastructure and task inventory.
 			categorize("Infrastructure", newNodeCommand(deps)),
+			categorize("Infrastructure", operationCommand(deps)),
 			categorize("Infrastructure", newTaskCommand(deps)),
 			categorize("Infrastructure", newStorageCommand(deps)),
 			categorize("Infrastructure", newBackupCommand(deps)),

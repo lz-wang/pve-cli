@@ -1342,7 +1342,7 @@ func TestTopLevelHelpCategories(t *testing.T) {
 	want := map[string][]string{
 		"Dashboard":      {"check", "doctor", "status"},
 		"Guests":         {"guest", "lxc", "vm"},
-		"Infrastructure": {"backup", "firewall", "network", "node", "storage", "task"},
+		"Infrastructure": {"backup", "firewall", "network", "node", "operation", "storage", "task"},
 		"Local":          {"completion", "config", "version"},
 	}
 	got := make(map[string][]string)

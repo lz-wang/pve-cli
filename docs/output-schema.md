@@ -41,6 +41,57 @@ The following reference is generated from the actual output structs.
 
 <!-- GENERATED_REFERENCE -->
 
+## Inspection
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `profile` | `string` | no |
+| `node` | `string` | no |
+| `kind` | `string` | no |
+| `vmid` | `int` | no |
+| `upid` | `string` | no |
+| `task_type` | `string` | no |
+| `task_status` | `string` | no |
+| `current_state` | `string` | no |
+| `identity` | `string` | no |
+| `status` | `string` | no |
+| `reason` | `string` | no |
+
+## BackupReceipt
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `source_profile` | `string` | no |
+| `source_node` | `string` | no |
+| `kind` | `string` | no |
+| `vmid` | `uint64` | no |
+| `source_volid` | `string` | no |
+| `target_profile` | `string` | no |
+| `target_node` | `string` | no |
+| `target_volid` | `string` | no |
+| `recorded_at` | `int64` | no |
+| `bytes` | `uint64` | no |
+| `sha256` | `string` | no |
+| `backup_upid` | `string` | no |
+| `restore_upid` | `string` | no |
+| `restore_vmid` | `int` | no |
+| `origin` | `string` | no |
+| `verification` | `string` | no |
+| `restore_status` | `string` | no |
+
+## ReceiptCheck
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `profile` | `string` | no |
+| `node` | `string` | no |
+| `volid` | `string` | no |
+| `inventory` | `string` | no |
+| `content` | `string` | no |
+| `independence` | `string` | no |
+| `recorded_restore` | `string` | no |
+| `status` | `string` | no |
+
 ## FileResult
 
 | Field | Go / wire value type | May be omitted |
@@ -246,6 +297,7 @@ The following reference is generated from the actual output structs.
 | `effective_mode` | `string` | no |
 | `effective_mode_source` | `string` | yes |
 | `task` | `string` | yes |
+| `receipt` | `*output.BackupReceipt` | yes |
 
 ## RestoreResult
 
@@ -296,6 +348,7 @@ The following reference is generated from the actual output structs.
 | `bytes` | `uint64` | no |
 | `sha256` | `string` | yes |
 | `resumed` | `bool` | yes |
+| `receipt` | `*output.BackupReceipt` | yes |
 
 ## WorkflowStageResult
 
@@ -317,6 +370,7 @@ The following reference is generated from the actual output structs.
 | `archive` | `string` | yes |
 | `status` | `string` | no |
 | `stages` | `[]output.WorkflowStageResult` | no |
+| `receipt` | `*output.BackupReceipt` | yes |
 
 ## LXCMountResult
 

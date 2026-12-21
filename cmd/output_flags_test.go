@@ -14,9 +14,10 @@ import (
 // contract violation this test guards against. Keep the list in sync when a
 // command gains or loses structured output.
 var structuredOutputCommands = map[string]bool{
-	"backup restore-plan":      true,
-	"backup delete":            true,
-	"backup audit":             true,
+	"backup restore-plan":   true,
+	"backup delete":         true,
+	"backup audit":          true,
+	"backup verify-receipt": true, "operation inspect": true,
 	"vm cloud-init set":        true,
 	"vm cloud-init regenerate": true,
 	"vm delete":                true,

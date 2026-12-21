@@ -129,6 +129,13 @@ func (s *BackupTransferService) Copy(ctx context.Context, options BackupCopyOpti
 		return result, err
 	}
 	targetVolid := options.TargetStorage + ":" + subpath
+	verifiedReceipt := func(sum string) *output.BackupReceipt {
+		r := receipt(s.sourceNode, options.Volid, targetVolid)
+		r.Bytes = source.Size
+		r.SHA256 = sum
+		r.Verification = "matched"
+		return r
+	}
 	finalPath, err := resolveVolumePath(ctx, s.targetSSH, targetVolid)
 	if err != nil {
 		return result, err
@@ -145,11 +152,11 @@ func (s *BackupTransferService) Copy(ctx context.Context, options BackupCopyOpti
 	if run, err := s.targetSSH.Run(ctx, nil, nil, nil, "test", "-e", finalPath); err != nil {
 		return result, err
 	} else if run.ExitCode == 0 {
-		sourceSum, sumErr := s.remoteChecksum(ctx, s.sourceSSH, sourceFile)
+		sourceSum, sumErr := remoteChecksum(ctx, s.sourceSSH, sourceFile)
 		if sumErr != nil {
 			return result, sumErr
 		}
-		targetSum, sumErr := s.remoteChecksum(ctx, s.targetSSH, finalPath)
+		targetSum, sumErr := remoteChecksum(ctx, s.targetSSH, finalPath)
 		if sumErr != nil {
 			return result, sumErr
 		}
@@ -168,6 +175,7 @@ func (s *BackupTransferService) Copy(ctx context.Context, options BackupCopyOpti
 		result.Bytes = source.Size
 		result.SHA256 = sourceSum
 		result.Resumed = true
+		result.Receipt = verifiedReceipt(result.SHA256)
 		result.Status = "succeeded"
 		return result, nil
 	}
@@ -208,7 +216,7 @@ func (s *BackupTransferService) Copy(ctx context.Context, options BackupCopyOpti
 	}
 	sourceSum := hex.EncodeToString(hasher.Sum(nil))
 
-	targetSum, err := s.remoteChecksum(ctx, s.targetSSH, ownPart)
+	targetSum, err := remoteChecksum(ctx, s.targetSSH, ownPart)
 	if err != nil {
 		_, _ = s.runTarget(ctx, "rm", "-f", ownPart)
 		result.Status = "failed"
@@ -255,6 +263,7 @@ func (s *BackupTransferService) Copy(ctx context.Context, options BackupCopyOpti
 		result.Error = "archive published to " + finalPath + " but its inventory verification failed: " + invErr.Error()
 		return result, invErr
 	}
+	result.Receipt = verifiedReceipt(result.SHA256)
 	result.Status = "succeeded"
 	return result, nil
 }
@@ -339,7 +348,7 @@ func (s *BackupTransferService) runTarget(ctx context.Context, command string, a
 	return s.targetSSH.Run(ctx, nil, nil, nil, command, args...)
 }
 
-func (s *BackupTransferService) remoteChecksum(ctx context.Context, runner CommandRunner, file string) (string, error) {
+func remoteChecksum(ctx context.Context, runner CommandRunner, file string) (string, error) {
 	run, err := runner.Run(ctx, nil, nil, nil, "sha256sum", file)
 	if err != nil {
 		return "", err

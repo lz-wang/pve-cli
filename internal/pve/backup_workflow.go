@@ -143,6 +143,15 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 		}
 	}
 	transferResult, err := w.transfers.Copy(ctx, BackupCopyOptions{Volid: archive, TargetStorage: options.TargetStorage})
+	result.Receipt = transferResult.Receipt
+	if result.Receipt != nil {
+		result.Receipt.TargetNode = options.TargetNode
+		result.Receipt.RestoreVMID = options.TargetVMID
+		if options.Archive == "" {
+			task := result.Stages[0].Task
+			attachTask(result.Receipt, task, archiveNameFromTaskLog(ctx, w.backups.backend, task))
+		}
+	}
 	stage := output.WorkflowStageResult{Stage: "transfer", Status: "succeeded", Detail: fmt.Sprintf("%s -> %s (%s, %s)", transferResult.SourceVolid, transferResult.TargetPath, output.FormatBytes(transferResult.Bytes), transferResult.SHA256[:min(12, len(transferResult.SHA256))])}
 	if err != nil {
 		stage.Status = transferResult.Status
@@ -163,6 +172,8 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 		BridgeMap: options.BridgeMap,
 		Storage:   options.RestoreStorage,
 	})
+	result.Receipt.RestoreUPID = restoreResult.Task
+	result.Receipt.RestoreStatus = restoreResult.RestoreStatus
 	// The restore service reports the split state itself: status is partial
 	// when the archive restored but the post-restore configuration failed.
 	stage = output.WorkflowStageResult{Stage: "restore", Status: restoreResult.Status, Task: restoreResult.Task, Detail: restoreResult.Archive}
@@ -395,12 +406,17 @@ func archiveNameFromTaskLog(ctx context.Context, backend BackupReader, upid stri
 			break
 		}
 	}
+	var name string
 	for _, row := range rows {
 		if match := vzdumpArchiveMarker.FindStringSubmatch(row.Text); match != nil {
-			return path.Base(strings.TrimSpace(match[1]))
+			next := path.Base(strings.TrimSpace(match[1]))
+			if name != "" && name != next {
+				return ""
+			}
+			name = next
 		}
 	}
-	return ""
+	return name
 }
 
 func skippedStage(name, detail string) output.WorkflowStageResult {
