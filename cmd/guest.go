@@ -27,7 +27,7 @@ func newGuestCommand(kind, usage string, deps Dependencies) *cli.Command {
 		commands = append(commands, newVMAgentCommand(deps), vmCreateCommand(deps), newVMDiskCommand(deps))
 	}
 	if kind == "lxc" {
-		commands = append(commands, newLXCTemplateCommand(deps), lxcCreateCommand(deps), newLXCNetCommand(deps), newLXCExecCommand(deps), lxcMountCommand(deps), lxcUnmountCommand(deps))
+		commands = append(commands, newLXCTemplateCommand(deps), lxcCreateCommand(deps), newLXCNetCommand(deps), newLXCExecCommand(deps), fileCommand(deps, "push", "VMID LOCAL REMOTE"), fileCommand(deps, "pull", "VMID REMOTE LOCAL"), lxcMountCommand(deps), lxcUnmountCommand(deps))
 	}
 	commands = append(commands, guestConfigCommand(kind, deps))
 	if kind == "vm" {

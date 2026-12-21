@@ -41,6 +41,19 @@ The following reference is generated from the actual output structs.
 
 <!-- GENERATED_REFERENCE -->
 
+## FileResult
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `operation` | `string` | no |
+| `node` | `string` | no |
+| `vmid` | `int` | no |
+| `destination` | `string` | no |
+| `bytes` | `int64` | no |
+| `sha256` | `string` | no |
+| `verified` | `bool` | no |
+| `status` | `string` | no |
+
 ## BackupDeleteResult
 
 | Field | Go / wire value type | May be omitted |
@@ -395,6 +408,7 @@ The following reference is generated from the actual output structs.
 
 | Field | Go / wire value type | May be omitted |
 |---|---|---|
+| `error_type` | `string` | yes |
 | `exit_code` | `int` | no |
 | `signal` | `int` | yes |
 | `stdout` | `string` | yes |

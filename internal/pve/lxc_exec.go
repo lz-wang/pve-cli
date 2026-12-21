@@ -2,6 +2,7 @@ package pve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -111,10 +112,25 @@ func (s *LXCExecService) Exec(ctx context.Context, vmid int, options LXCExecOpti
 		Stderr:    result.Stderr,
 		Truncated: result.StdoutTruncated || result.StderrTruncated,
 	}
-	if err != nil {
+	var conn *ssh.ConnectError
+	switch {
+	case errors.Is(err, context.DeadlineExceeded):
+		execResult.ErrorType = "timeout"
+		if options.Timeout > 0 && ctx.Err() == nil {
+			return execResult, fmt.Errorf("%w: command timed out after %s; remote state unknown: %w", ErrUncertain, options.Timeout, err)
+		}
+		return execResult, fmt.Errorf("%w: command timed out; remote state unknown: %w", ErrUncertain, err)
+	case errors.Is(err, context.Canceled):
+		execResult.ErrorType = "canceled"
+		return execResult, fmt.Errorf("%w: remote state unknown: %w", ErrUncertain, err)
+	case errors.As(err, &conn):
+		execResult.ErrorType = "connection_failed"
 		return execResult, err
-	}
-	if result.ExitCode != 0 {
+	case err != nil || result.ExitCode < 0:
+		execResult.ErrorType = "unknown"
+		return execResult, fmt.Errorf("%w: SSH execution interrupted (%v)", ErrUncertain, err)
+	case result.ExitCode != 0:
+		execResult.ErrorType = "remote_exit"
 		return execResult, &RemoteExitError{Code: result.ExitCode}
 	}
 	return execResult, nil

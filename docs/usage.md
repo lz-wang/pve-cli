@@ -646,6 +646,26 @@ binding prevents capability probes. Missing tools or failed SSH checks return
 nonzero after the structured report. `--offline --ssh` skips SSH connections.
 Without `--ssh`, doctor retains its existing API and local configuration checks.
 
+## Single files and interrupted commands
+
+```sh
+pve lxc push 203 ./release.tar.gz /tmp/release.tar.gz --verify
+pve lxc pull 203 /var/log/app.log ./app.log --timeout 2m
+```
+
+Requires a running container, a bound SSH profile and container tools sh, cat,
+sha256sum, mktemp, rm, ln and mv with -T support for publication. Data streams
+through pct exec. Use a trusted destination directory. A private temporary file
+is verified before publication. Replacement creates a new file with new metadata.
+Verification is mandatory. Use --sha256 HEX to pin the expected digest. Existing
+destinations require --overwrite and confirmation of the destination or --yes.
+After interruption check the destination and possible temporary files before retrying.
+
+For long commands use text mode and explicit progress or unbuffered output
+(e.g. python3 -u). JSON/YAML returns bounded output on completion. LXC exec
+error_type can be timeout, canceled, connection_failed, remote_exit or unknown.
+A local deadline cannot establish remote termination. Check state before retrying.
+
 <!-- GENERATED_REFERENCE -->
 
 ## Global flags
@@ -1507,6 +1527,42 @@ pve lxc exec VMID -- COMMAND [ARGS...]
 | `--output`, `-o` | --output value, -o value output format: table,json,yaml |
 | `--stdin` | --stdin forward standard input to the container command (default: false) |
 | `--timeout` | --timeout value terminate the command after this duration (default: 0s) |
+
+### `pve lxc push`
+
+Transfer one file with SHA-256 verification
+
+```text
+pve lxc push VMID LOCAL REMOTE
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node value PVE node name |
+| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--verify` | --verify verify file integrity (default: true) |
+| `--sha256` | --sha256 value expected SHA-256 |
+| `--overwrite` | --overwrite allow replacement (default: false) |
+| `--yes` | --yes skip replacement confirmation (default: false) |
+| `--timeout` | --timeout value transfer deadline (default: 0s) |
+
+### `pve lxc pull`
+
+Transfer one file with SHA-256 verification
+
+```text
+pve lxc pull VMID REMOTE LOCAL
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node value PVE node name |
+| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--verify` | --verify verify file integrity (default: true) |
+| `--sha256` | --sha256 value expected SHA-256 |
+| `--overwrite` | --overwrite allow replacement (default: false) |
+| `--yes` | --yes skip replacement confirmation (default: false) |
+| `--timeout` | --timeout value transfer deadline (default: 0s) |
 
 ### `pve lxc mount`
 

@@ -46,7 +46,7 @@ func newLXCExecCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 			if rt.sshRunner == nil {
-				return fmt.Errorf("%w: profile has no ssh section; add one to use lxc exec", pve.ErrInvalid)
+				return missingSSH(rt.profileName)
 			}
 
 			options := pve.LXCExecOptions{
@@ -87,4 +87,8 @@ func splitRemoteCommand(args []string) (string, []string) {
 		return "", nil
 	}
 	return args[0], args[1:]
+}
+
+func missingSSH(name string) error {
+	return fmt.Errorf("%w: profile has no ssh section; configure with pve config ssh set %q --host <host> --node <node>, then run pve --profile %q doctor --ssh", pve.ErrInvalid, name, name)
 }

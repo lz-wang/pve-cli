@@ -368,10 +368,10 @@ func buildCrossProfileSides(c *cli.Context, deps Dependencies, request crossProf
 func sshRunnersFor(deps Dependencies, sides *crossProfileSides) (pve.CommandRunner, pve.CommandRunner, error) {
 	deps = deps.withDefaults()
 	if sides.sourceSSHProfile == nil {
-		return nil, nil, fmt.Errorf("%w: source profile %s has no ssh section", pve.ErrInvalid, sides.sourceProfileName)
+		return nil, nil, missingSSH(sides.sourceProfileName)
 	}
 	if sides.targetSSHProfile == nil {
-		return nil, nil, fmt.Errorf("%w: target profile %s has no ssh section", pve.ErrInvalid, sides.request.to)
+		return nil, nil, missingSSH(sides.request.to)
 	}
 	return deps.SSHRunnerFactory(*sides.sourceSSHProfile), deps.SSHRunnerFactory(*sides.targetSSHProfile), nil
 }

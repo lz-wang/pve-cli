@@ -304,3 +304,13 @@ func TestLXCExecCommandUsesProfileDefaultOutput(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 }
+
+func TestFileRejectsWrongNode(t *testing.T) {
+	runner := &execTestRunner{}
+	var out, stderr bytes.Buffer
+	err := RunWithDependencies([]string{"pve", "--config", writeSSHTestConfig(t, "other"), "lxc", "pull", "200", "/etc/os-release", "file", "-o", "json"}, "test", execTestDeps(t, &out, &stderr, runner))
+	var r output.FileResult
+	if err == nil || runner.called || json.Unmarshal(out.Bytes(), &r) != nil || r.Status != "failed" {
+		t.Fatalf("%v %s", err, out.String())
+	}
+}

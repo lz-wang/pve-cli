@@ -41,13 +41,14 @@ type BuildInfo struct {
 }
 
 type runtime struct {
-	backend pve.Backend
-	format  string
-	tasks   pve.TaskRunner
-	logger  *slog.Logger
-	verbose bool
-	stdout  io.Writer
-	stderr  io.Writer
+	profileName string
+	backend     pve.Backend
+	format      string
+	tasks       pve.TaskRunner
+	logger      *slog.Logger
+	verbose     bool
+	stdout      io.Writer
+	stderr      io.Writer
 	// sshRunner is nil unless the selected profile declares an ssh section.
 	sshRunner pve.CommandRunner
 	// sshNode is the PVE node the profile's ssh section declares (ssh.node).
@@ -234,7 +235,7 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("config error: %w", err)
 	}
-	_, profileCfg, err := cfg.SelectProfile(c.String("profile"))
+	profileName, profileCfg, err := cfg.SelectProfile(c.String("profile"))
 	if err != nil {
 		return nil, fmt.Errorf("config error: %w", err)
 	}
@@ -274,7 +275,7 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 		waitTimeout = defaultWaitTimeout(c.Command.Name)
 	}
 
-	runtimeOut := &runtime{
+	runtimeOut := &runtime{profileName: profileName,
 		backend: backend,
 		format:  format,
 		tasks: pve.TaskRunner{

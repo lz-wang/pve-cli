@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v3.2.0 - 2026-12-21
+
+- Stream verified files with lxc push/pull, protecting existing destinations by default.
+- Distinguish SSH interruptions from remote exits and show profile setup commands.
+
 ### Added
 
 - Read-only multi-profile queries for status, checks, guests, storage usage,

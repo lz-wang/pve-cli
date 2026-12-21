@@ -148,6 +148,9 @@ func (r *Runner) Run(ctx context.Context, stdin io.Reader, stdout, stderr io.Wri
 		StdoutTruncated: out.truncated,
 		StderrTruncated: errTee.truncated,
 	}
+	if ctx.Err() != nil && (exit != 0 || err != nil) {
+		return result, ctx.Err()
+	}
 	if isConnectFailure(exit, errTee.String()) {
 		return result, &ConnectError{detail: fmt.Sprintf("ssh connection failed: %s", strings.TrimSpace(errTee.String())), stderr: errTee.String()}
 	}
@@ -211,6 +214,12 @@ func execCommand(ctx context.Context, argv []string, stdin io.Reader, stdout, st
 	if err := cmd.Run(); err != nil {
 		var exitErr *exec.ExitError
 		if errors.As(err, &exitErr) {
+			if ctx.Err() != nil {
+				return -1, ctx.Err()
+			}
+			if exitErr.ExitCode() < 0 {
+				return -1, fmt.Errorf("ssh terminated by signal: %w", err)
+			}
 			return exitErr.ExitCode(), nil
 		}
 		return -1, err

@@ -224,6 +224,7 @@ type AgentNetworkRow struct {
 }
 
 type AgentExecResult struct {
+	ErrorType string `json:"error_type,omitempty" yaml:"error_type,omitempty"`
 	ExitCode  int    `json:"exit_code" yaml:"exit_code"`
 	Signal    int    `json:"signal,omitempty" yaml:"signal,omitempty"`
 	Stdout    string `json:"stdout,omitempty" yaml:"stdout,omitempty"`

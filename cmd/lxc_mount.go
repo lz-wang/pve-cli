@@ -50,7 +50,7 @@ func runMountAction(deps Dependencies, mount bool) func(*cli.Context) error {
 			return err
 		}
 		if rt.sshRunner == nil {
-			return fmt.Errorf("%w: profile has no ssh section; add one to use lxc mount/unmount", pve.ErrInvalid)
+			return missingSSH(rt.profileName)
 		}
 		service := pve.NewMountService(guestService("lxc", rt), rt.sshRunner, rt.sshNode)
 		var result output.LXCMountResult

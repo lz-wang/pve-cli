@@ -4,6 +4,8 @@ A resource-oriented, single-binary Proxmox VE CLI for a personal HomeLab.
 See [usage](docs/usage.md) for every command, flag, default and argument, and
 [output schema](docs/output-schema.md) for the JSON/YAML contract.
 
+- Verified LXC push/pull with explicit replacement. SSH setup hints and distinct interruption errors.
+
 ## Independent HomeLab hosts
 
 - Read-only status, checks, guest lists, storage usage, tasks, and backup audits

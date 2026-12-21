@@ -229,3 +229,16 @@ func (b *bytesBufferAlias) Write(p []byte) (int, error) {
 	b.data = append(b.data, p...)
 	return len(p), nil
 }
+
+func TestExecInterrupted(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		kind string
+	}{{context.DeadlineExceeded, "timeout"}, {context.Canceled, "canceled"}, {nil, "unknown"}} {
+		_, s := newExecService(&fakeCommandRunner{result: ssh.Result{ExitCode: -1}, err: tc.err})
+		r, e := s.Exec(context.Background(), 101, LXCExecOptions{Command: "true", Timeout: time.Second})
+		if !errors.Is(e, ErrUncertain) || r.ErrorType != tc.kind {
+			t.Fatalf("%+v %v", r, e)
+		}
+	}
+}
