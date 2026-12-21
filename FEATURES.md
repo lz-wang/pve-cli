@@ -5,6 +5,7 @@ See [usage](docs/usage.md) for every command, flag, default and argument, and
 [output schema](docs/output-schema.md) for the JSON/YAML contract.
 
 - Verified LXC push/pull with explicit replacement. SSH setup hints and distinct interruption errors.
+- Uploads distinguish explicit destination or digest rejection from uncertain delivery.
 
 ## Independent HomeLab hosts
 

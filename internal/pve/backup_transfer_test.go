@@ -539,7 +539,7 @@ func TestBackupCopyConcurrentCopiesIsolatePartFiles(t *testing.T) {
 	// The losing run proves nothing was published, so its own fully
 	// transferred part file must be cleaned up instead of lingering on the
 	// target storage as invisible garbage.
-	if !targetSSH.saw("rm -f "+partB) {
+	if !targetSSH.saw("rm -f " + partB) {
 		t.Fatal("the losing publisher must clean up its own part file")
 	}
 	ddParts := map[string]bool{}
@@ -588,16 +588,16 @@ func TestBackupCopyNeverAdoptsLeftoverPart(t *testing.T) {
 	if result.Status != "succeeded" {
 		t.Fatalf("status = %q, want succeeded", result.Status)
 	}
-	if targetSSH.saw("sha256sum "+stalePart) {
+	if targetSSH.saw("sha256sum " + stalePart) {
 		t.Fatal("a leftover part from another run must not be checksummed by this run")
 	}
-	if targetSSH.saw("ln "+stalePart) {
+	if targetSSH.saw("ln " + stalePart) {
 		t.Fatal("a leftover part from another run must not be published by this run")
 	}
-	if targetSSH.saw("rm -f "+stalePart) {
+	if targetSSH.saw("rm -f " + stalePart) {
 		t.Fatal("cleanup must never touch a foreign part file")
 	}
-	if !targetSSH.saw("dd of="+targetPart) {
+	if !targetSSH.saw("dd of=" + targetPart) {
 		t.Fatal("the copy must transfer to its own part file")
 	}
 }
@@ -626,10 +626,10 @@ func TestBackupCopyRejectsTruncatedSource(t *testing.T) {
 	if result.Status != "failed" {
 		t.Fatalf("status = %q, want failed", result.Status)
 	}
-	if !targetSSH.saw("rm -f "+targetPart) {
+	if !targetSSH.saw("rm -f " + targetPart) {
 		t.Fatal("the incomplete part must be cleaned up")
 	}
-	if targetSSH.saw("ln "+targetPart) {
+	if targetSSH.saw("ln " + targetPart) {
 		t.Fatal("an incomplete transfer must never be published")
 	}
 }

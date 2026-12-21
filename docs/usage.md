@@ -659,6 +659,7 @@ through pct exec. Use a trusted destination directory. A private temporary file
 is verified before publication. Replacement creates a new file with new metadata.
 Verification is mandatory. Use --sha256 HEX to pin the expected digest. Existing
 destinations require --overwrite and confirmation of the destination or --yes.
+An explicit digest or destination rejection returns failed. An unconfirmed upload returns unknown.
 After interruption check the destination and possible temporary files before retrying.
 
 For long commands use text mode and explicit progress or unbuffered output

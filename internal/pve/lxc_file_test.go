@@ -33,7 +33,7 @@ func TestFileRoundTrip(t *testing.T) {
 	s.runner = fileShell{}
 	d := t.TempDir()
 	o := FileOptions{Local: filepath.Join(d, "input"), Remote: filepath.Join(d, "quoted ' file")}
-	data := bytes.Repeat([]byte{0, 255, 10}, 100000)
+	data := bytes.Repeat([]byte{0, 255, 10}, 14*1024*1024)
 	if e := os.WriteFile(o.Local, data, 0600); e != nil {
 		t.Fatal(e)
 	}
@@ -46,6 +46,9 @@ func TestFileRoundTrip(t *testing.T) {
 	}
 	run(true)
 	run(false)
+	o.Overwrite = true
+	run(true)
+	o.Overwrite = false
 	o.Pull = true
 	o.Local = filepath.Join(d, "out")
 	run(true)
@@ -55,4 +58,18 @@ func TestFileRoundTrip(t *testing.T) {
 	}
 	o.Expected = "bad"
 	run(false)
+}
+
+func TestUploadRejectionAndUncertainty(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "data")
+	if err := os.WriteFile(f, []byte("test"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for code, want := range map[int]string{65: "failed", 66: "failed", 67: "failed", 1: "unknown", 0: "unknown"} {
+		_, svc := newExecService(&fakeCommandRunner{result: ssh.Result{ExitCode: code}})
+		r, err := svc.Transfer(context.Background(), 101, FileOptions{Local: f, Remote: "/tmp/data"})
+		if err == nil || r.Status != want || r.Verified {
+			t.Fatalf("%d: %+v %v", code, r, err)
+		}
+	}
 }

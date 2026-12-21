@@ -30,7 +30,7 @@ if [ "$3" = true ]; then
   [ ! -L "$dst" ] && { [ ! -e "$dst" ] || [ -f "$dst" ]; } || exit 66
   mv -fT "$tmp" "$dst"
 else
-  ln -T "$tmp" "$dst"
+  ln -T "$tmp" "$dst" || exit 67
 fi
 printf '%s' "$2"`
 
@@ -77,6 +77,14 @@ func (s *LXCExecService) Transfer(ctx context.Context, id int, o FileOptions) (r
 		if e != nil {
 			return "", e
 		}
+		if script == receiveFile {
+			switch res.ExitCode {
+			case 65:
+				return "", fmt.Errorf("%w: remote SHA-256 mismatch", ErrInvalid)
+			case 66, 67:
+				return "", fmt.Errorf("%w: destination rejected or exclusive creation failed", ErrInvalid)
+			}
+		}
 		if res.ExitCode != 0 {
 			return "", fmt.Errorf("container file operation exited with code %d", res.ExitCode)
 		}
@@ -104,6 +112,9 @@ func (s *LXCExecService) Transfer(ctx context.Context, id int, o FileOptions) (r
 			return r, e
 		}
 		sum, e := run(receiveFile, f, nil, r.SHA256, fmt.Sprint(o.Overwrite))
+		if errors.Is(e, ErrInvalid) {
+			return r, e
+		}
 		if e != nil || sum != r.SHA256 {
 			r.Status = "unknown"
 			return r, fmt.Errorf("%w: upload not confirmed (%v); check destination before retry", ErrUncertain, e)

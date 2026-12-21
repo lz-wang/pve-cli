@@ -20,7 +20,7 @@ type BackupCopyResult struct {
 	// Resumed reports that an already published, checksum-identical archive
 	// was reused instead of transferring again. Unfinished part files of
 	// interrupted runs are never adopted.
-	Resumed       bool   `json:"resumed,omitempty" yaml:"resumed,omitempty"`
+	Resumed bool `json:"resumed,omitempty" yaml:"resumed,omitempty"`
 }
 
 func WriteBackupCopyResult(w io.Writer, format string, result BackupCopyResult) error {
