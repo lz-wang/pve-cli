@@ -328,10 +328,10 @@ func TestStructuredOutputContracts(t *testing.T) {
 		{
 			name: "AgentExecResult",
 			value: AgentExecResult{
-				ExitCode: 2, Signal: 1, Stdout: "Linux", Stderr: "warn", Truncated: true,
+				ErrorType: "remote_exit", ExitCode: 2, Signal: 1, Stdout: "Linux", Stderr: "warn", Truncated: true,
 			},
 			fields: []contractField{
-				{"exit_code", intType},
+				{"error_type", stringType}, {"exit_code", intType},
 				{"signal", intType},
 				{"stdout", stringType},
 				{"stderr", stringType},

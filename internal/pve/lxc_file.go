@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
+	"github.com/lz-wang/pve-cli/v3/internal/ssh"
 )
 
 // Positional arguments stay separate from the script. Publish only a complete
@@ -118,7 +119,7 @@ func (s *LXCExecService) Transfer(ctx context.Context, id int, o FileOptions) (r
 		}
 		defer os.Remove(f.Name())
 		defer f.Close()
-		if _, e = run(`set -eu; test -f "$1"; test ! -L "$1"; cat < "$1"`, nil, f); e != nil {
+		if _, e = run(`set -eu; test -f "$1"; test ! -L "$1"; cat < "$1"`, nil, ssh.StreamOnly{Writer: f}); e != nil {
 			return r, e
 		}
 		r.SHA256, r.Bytes, e = fileDigest(f)

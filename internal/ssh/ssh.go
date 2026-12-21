@@ -137,10 +137,14 @@ func (r *Runner) Run(ctx context.Context, stdin io.Reader, stdout, stderr io.Wri
 		execFn = execCommand
 	}
 
+	var outSink io.Writer = stdout
 	out := captureTee{limit: stdoutLimit, sink: stdout}
+	if _, stream := stdout.(StreamOnly); !stream {
+		outSink = &out
+	}
 	errTee := captureTee{limit: stderrLimit, sink: stderr}
 
-	exit, err := execFn(ctx, r.argv(profile, command, args), stdin, &out, &errTee)
+	exit, err := execFn(ctx, r.argv(profile, command, args), stdin, outSink, &errTee)
 	result := Result{
 		ExitCode:        exit,
 		Stdout:          out.String(),
@@ -254,6 +258,9 @@ func isConnectFailure(exit int, stderrText string) bool {
 	}
 	return false
 }
+
+// StreamOnly forwards binary data without retaining it in Result.Stdout.
+type StreamOnly struct{ io.Writer }
 
 // captureTee keeps at most limit bytes (recording truncation) and
 // simultaneously forwards everything to an optional live sink.
