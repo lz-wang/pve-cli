@@ -6,6 +6,8 @@ See [usage](docs/usage.md) for every command, flag, default and argument, and
 
 - Verified LXC push/pull with explicit replacement. SSH setup hints and distinct interruption errors.
 
+- Offline VM copy-restore and read-only node maintenance with JSON baseline comparison.
+
 ## Independent HomeLab hosts
 
 - Read-only status, checks, guest lists, storage usage, tasks, and backup audits

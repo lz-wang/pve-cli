@@ -745,3 +745,16 @@ func TestBackupCopyRestoreWorkflowSeparatesRestoreStorage(t *testing.T) {
 		})
 	}
 }
+
+func TestWorkflowRejectRunningVM(t *testing.T) {
+	w, src, _, _, _ := workflowHarness(t)
+	src.vms = map[string]map[int]*fakeGuest{"n150": {101: {row: output.GuestRow{Kind: "vm", Node: "n150", VMID: 101, Status: "running"}}}}
+	w.guests = NewVMService(src, TaskRunner{}, nil, false)
+	o := workflowOptions()
+	o.Kind = "vm"
+	o.RestoreStorage = "images"
+	r, e := w.Run(context.Background(), o)
+	if !errors.Is(e, ErrConflict) || r.Resource != "vm" || r.Status != "failed" {
+		t.Fatalf("%+v %v", r, e)
+	}
+}

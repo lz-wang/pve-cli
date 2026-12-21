@@ -12,7 +12,7 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 		Name:  "node",
 		Usage: "Inspect PVE nodes",
 		Subcommands: []*cli.Command{
-			nodePowerCommand("reboot", deps),
+			maintenanceCommand(deps), nodePowerCommand("reboot", deps),
 			nodePowerCommand("shutdown", deps),
 			{
 				Name:  "ls",

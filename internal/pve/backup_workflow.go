@@ -16,6 +16,7 @@ import (
 // BackupCopyRestoreOptions drives the composed cross-profile workflow:
 // backup → transfer → verify (inside the transfer) → restore → post-check.
 type BackupCopyRestoreOptions struct {
+	Kind          string
 	VMID          int
 	BackupStorage string // source dir storage for the backup stage
 	// Archive starts the workflow from an existing archive (backup stage
@@ -65,8 +66,14 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 		options.TargetVMID = options.VMID
 	}
 
+	if options.Kind == "" {
+		options.Kind = BackupKindLXC
+	}
+	if options.Kind != BackupKindLXC && options.Kind != BackupKindVM {
+		return output.WorkflowResult{}, ErrInvalid
+	}
 	result := output.WorkflowResult{
-		Resource:   "lxc",
+		Resource:   options.Kind,
 		VMID:       options.VMID,
 		TargetVMID: options.TargetVMID,
 		TargetNode: options.TargetNode,
@@ -103,6 +110,18 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 		result.Stages = append(result.Stages, output.WorkflowStageResult{Stage: "preflight", Status: "failed", Detail: detail})
 		return fail("failed", fmt.Errorf("%w: %s", ErrUnavailable, detail))
 	}
+	if options.Kind == BackupKindVM {
+		if options.RestoreStorage == "" {
+			return fail("failed", fmt.Errorf("%w: VM requires --restore-storage", ErrInvalid))
+		}
+		row, e := w.guests.Get(ctx, options.VMID, w.transfers.sourceNode)
+		if e != nil {
+			return fail("failed", e)
+		}
+		if row.Kind != "vm" || row.Status != "stopped" {
+			return fail("failed", fmt.Errorf("%w: source VM must already be stopped", ErrConflict))
+		}
+	}
 	archive := strings.TrimSpace(options.Archive)
 	if archive != "" {
 		result.Archive = archive
@@ -117,6 +136,12 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 		result.Archive = archive
 	}
 
+	if options.Kind == BackupKindVM {
+		if e := w.validateVMArchive(ctx, options, archive); e != nil {
+			result.Stages = append(result.Stages, failedStage("preflight", e.Error()))
+			return fail("failed", e)
+		}
+	}
 	transferResult, err := w.transfers.Copy(ctx, BackupCopyOptions{Volid: archive, TargetStorage: options.TargetStorage})
 	stage := output.WorkflowStageResult{Stage: "transfer", Status: "succeeded", Detail: fmt.Sprintf("%s -> %s (%s, %s)", transferResult.SourceVolid, transferResult.TargetPath, output.FormatBytes(transferResult.Bytes), transferResult.SHA256[:min(12, len(transferResult.SHA256))])}
 	if err != nil {
@@ -131,7 +156,7 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 	result.Stages = append(result.Stages, stage)
 
 	restoreResult, err := w.restores.Restore(ctx, RestoreOptions{
-		Kind:      BackupKindLXC,
+		Kind:      options.Kind,
 		Archive:   fmt.Sprintf("%s:%s", options.TargetStorage, strings.SplitN(archive, ":", 2)[1]),
 		Node:      options.TargetNode,
 		VMID:      options.TargetVMID,
@@ -158,6 +183,27 @@ func (w *BackupCopyRestoreWorkflow) Run(ctx context.Context, options BackupCopyR
 	}
 	result.Stages = append(result.Stages, stage)
 
+	if options.Kind == BackupKindVM {
+		svc := NewVMService(w.target, TaskRunner{}, nil, false)
+		row, e := svc.Get(ctx, options.TargetVMID, options.TargetNode)
+		if e == nil && row.Status != "stopped" {
+			e = fmt.Errorf("restored VM is not stopped")
+		}
+		var cfg map[string]any
+		if e == nil {
+			cfg, e = svc.NativeConfig(ctx, options.TargetVMID, options.TargetNode)
+		}
+		if e == nil && len(cfg) == 0 {
+			e = fmt.Errorf("empty restored configuration")
+		}
+		if e != nil {
+			result.Stages = append(result.Stages, failedStage("post-check", e.Error()))
+			return fail("partial", e)
+		}
+		result.Status = "warning"
+		result.Stages = append(result.Stages, output.WorkflowStageResult{Stage: "post-check", Status: "warning", Detail: fmt.Sprintf("VM stopped, configuration readable, onboot=%v; check firmware, boot order and network identity before startup", cfg["onboot"])})
+		return result, nil
+	}
 	plan, err := w.guests.CheckRemoteMigration(ctx, options.TargetVMID, RemoteMigrationCheckOptions{
 		SourceVMID: options.VMID,
 		Target:     w.target,
@@ -242,7 +288,7 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 	started := time.Now().Add(-clockSkewTolerance)
 
 	backup, err := w.backups.BackupGuest(ctx, BackupCreateOptions{
-		Kind:    BackupKindLXC,
+		Kind:    options.Kind,
 		VMID:    options.VMID,
 		Storage: options.BackupStorage,
 	})
@@ -271,7 +317,7 @@ func (w *BackupCopyRestoreWorkflow) backupStage(ctx context.Context, options Bac
 	found := false
 	sawAny := false
 	for i, row := range rows {
-		if row.VMID != uint64(options.VMID) || row.Kind != BackupKindLXC {
+		if row.VMID != uint64(options.VMID) || row.Kind != options.Kind {
 			continue
 		}
 		if !sawAny || row.CTime > newestAny.CTime {
@@ -371,4 +417,29 @@ func failingChecks(plan output.MigrationPlan) string {
 		return "unknown"
 	}
 	return strings.Join(reasons, "; ")
+}
+
+// validateVMArchive fails closed before transferring a VM that cannot be
+// placed on the requested storage. No attempt is made to emulate passthrough.
+func (w *BackupCopyRestoreWorkflow) validateVMArchive(ctx context.Context, o BackupCopyRestoreOptions, archive string) error {
+	target, ok := w.target.(ArchivePlanBackend)
+	if !ok {
+		return ErrUnavailable
+	}
+	if inferBackupVMID(0, archive) != uint64(o.VMID) || inferBackupKind(path.Base(archive)) != BackupKindVM {
+		return fmt.Errorf("%w: source VM does not match archive", ErrConflict)
+	}
+	plan, e := PlanArchiveRestore(ctx, w.transfers.sourceAPI, target, ArchivePlanOptions{SourceNode: w.transfers.sourceNode, RestoreOptions: RestoreOptions{Kind: BackupKindVM, Archive: archive, Node: o.TargetNode, VMID: o.TargetVMID, Storage: o.RestoreStorage, BridgeMap: o.BridgeMap}})
+	if e != nil {
+		return e
+	}
+	if plan.VMID != o.VMID {
+		return fmt.Errorf("%w: archive inventory mismatch", ErrConflict)
+	}
+	for _, c := range plan.Checks {
+		if c.Status == "fail" || c.Check == "external_data" && !strings.Contains(c.Message, "installation media") || c.Status == "unknown" && c.Check != "capacity" && c.Check != "recovery" {
+			return fmt.Errorf("%w: %s: %s", ErrConflict, c.Check, c.Message)
+		}
+	}
+	return nil
 }

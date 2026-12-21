@@ -111,3 +111,16 @@ func TestArchiveDiskSizeExactArithmetic(t *testing.T) {
 		}
 	}
 }
+
+func TestMaintenanceActiveTasksHTTP(t *testing.T) {
+	b := contractBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "GET" || r.URL.Path != "/nodes/pve1/tasks" || r.URL.Query().Get("source") != "active" || r.URL.Query().Get("limit") != "0" {
+			t.Errorf("unexpected %s", r.URL)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"data": []map[string]string{{"upid": "task", "type": "vzdump"}}})
+	}))
+	rows, e := b.ActiveTasks(context.Background(), "pve1")
+	if e != nil || len(rows) != 1 || rows[0].UPID != "task" {
+		t.Fatalf("%+v %v", rows, e)
+	}
+}

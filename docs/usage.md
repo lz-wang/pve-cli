@@ -666,6 +666,25 @@ For long commands use text mode and explicit progress or unbuffered output
 error_type can be timeout, canceled, connection_failed, remote_exit or unknown.
 A local deadline cannot establish remote termination. Check state before retrying.
 
+## Offline VM restore and node maintenance
+
+```sh
+pve backup copy-restore 101 --type vm --from primary --to secondary --backup-storage local --target-storage local --restore-storage local-lvm --target-node node2 --target-vmid 901 --wait
+pve node maintenance node1 -o json > before.json
+pve node maintenance node1 --baseline before.json
+```
+
+The VM source must be stopped, including for --archive. The CLI never powers
+it off. Use a separate empty target ID and explicit guest disk storage.
+Review boot firmware, network isolation and autostart manually. A stopped,
+readable restored VM still reports warning. LXC remains the default.
+
+Check the first report before maintenance. Wait for active tasks, arrange a
+console independent of guest networking and record startup order. After the node
+returns compare the same profile/node against the saved JSON. Missing guests,
+changed running states and incomplete checks return nonzero. Verify services
+separately. Neither command starts guests or reboots nodes.
+
 <!-- GENERATED_REFERENCE -->
 
 ## Global flags
@@ -1844,6 +1863,19 @@ pve lxc delete VMID
 | `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
 | `--name` | --name value exact guest name (including numeric names) |
 
+### `pve node maintenance`
+
+Check maintenance risks and compare recovery with a baseline
+
+```text
+pve node maintenance NODE
+```
+
+| Flag | Description and default |
+|---|---|
+| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--baseline` | --baseline value previous maintenance JSON report |
+
 ### `pve node reboot`
 
 reboot a node after explicit confirmation
@@ -2140,6 +2172,7 @@ pve backup copy-restore VMID
 | Flag | Description and default |
 |---|---|
 | `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--type` | --type value lxc or offline vm (default: "lxc") |
 | `--from` | --from value source profile name **Required.** |
 | `--to` | --to value target profile name **Required.** |
 | `--backup-storage` | --backup-storage value source dir storage for the backup stage |

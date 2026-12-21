@@ -19,6 +19,7 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 		Usage:     "Backup, copy, verify, restore and post-check a guest on another PVE host",
 		ArgsUsage: "VMID",
 		Flags: append(commonOutputFlags(),
+			&cli.StringFlag{Name: "type", Value: "lxc", Usage: "lxc or offline vm"},
 			&cli.StringFlag{Name: "from", Usage: "source profile name", Required: true},
 			&cli.StringFlag{Name: "to", Usage: "target profile name", Required: true},
 			&cli.StringFlag{Name: "backup-storage", Usage: "source dir storage for the backup stage"},
@@ -57,11 +58,21 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
+			kind := c.String("type")
+			makeGuest := pve.NewLXCService
+			switch kind {
+			case "vm":
+				makeGuest = pve.NewVMService
+			case "lxc":
+			default:
+				return fmt.Errorf("%w: expected vm or lxc", pve.ErrInvalid)
+			}
+			guests := makeGuest(sides.sourceBackend, pve.TaskRunner{}, nil, false)
 			sourceNode := c.String("node")
 			if sourceNode == "" {
 				// The SSH host name is not necessarily the PVE node name;
 				// the backup stage runs on the source guest's actual node.
-				row, rowErr := pve.NewLXCService(sides.sourceBackend, pve.TaskRunner{}, nil, false).Get(c.Context, vmid, "")
+				row, rowErr := guests.Get(c.Context, vmid, "")
 				if rowErr != nil {
 					return rowErr
 				}
@@ -99,11 +110,11 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 				pve.NewBackupService(sides.sourceBackend, backupTasks),
 				transfer,
 				pve.NewRestoreService(sides.targetBackend, restoreTasks),
-				pve.NewLXCService(sides.sourceBackend, pve.TaskRunner{}, nil, false),
+				guests,
 				sides.targetBackend,
 			)
 
-			result, err := workflow.Run(c.Context, pve.BackupCopyRestoreOptions{
+			result, err := workflow.Run(c.Context, pve.BackupCopyRestoreOptions{Kind: kind,
 				VMID:           vmid,
 				BackupStorage:  c.String("backup-storage"),
 				Archive:        c.String("archive"),
