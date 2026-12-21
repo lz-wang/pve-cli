@@ -196,6 +196,7 @@ jobs:
           package_dir="release/${name}"
           mkdir -p "${package_dir}"
           cp "pve-${version}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}" "${package_dir}/pve${{ matrix.suffix }}"
+          cp LICENSE "${package_dir}/"
           if [[ "${{ matrix.archive }}" == 'zip' ]]; then
             archive="release/${name}.zip"
             (cd "${package_dir}" && zip -qr "${GITHUB_WORKSPACE}/${archive}" .)
@@ -285,7 +286,7 @@ jobs:
           else
             gh release create "$TAG" --title "$TAG" --notes-file release-notes.md
           fi
-          gh release upload "$TAG" release-assets/* --clobber
+          gh release upload "$TAG" release-assets/* LICENSE --clobber
 
   publish_homebrew:
     runs-on: ubuntu-latest

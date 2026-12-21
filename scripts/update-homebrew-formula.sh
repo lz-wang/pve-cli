@@ -44,7 +44,7 @@ cat >"$formula_path" <<EOF
 class Pve < Formula
   desc "Personal HomeLab Proxmox VE CLI"
   homepage "https://github.com/lz-wang/pve-cli"
-  license "MIT"
+  license :cannot_represent
   version "${tag#v}"
 
   on_macos do
