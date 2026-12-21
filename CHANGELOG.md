@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v3.3.0 - 2026-12-21
+
+- Support offline VM copy-restore with archive preflight and stopped-target checks.
+- Inspect node startup settings, active tasks and external dependencies. Compare recovery to a saved JSON baseline.
+
 ## v3.2.0 - 2026-12-21
 
 - Stream verified files with lxc push/pull, protecting existing destinations by default.
