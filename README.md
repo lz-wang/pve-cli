@@ -55,11 +55,11 @@ and firewall inventory remains read-only.
 
 ## Documentation and development
 
-- [English features](FEATURES.md) / [中文功能清单](FEATURES-zhCN.md)
+- [English features](docs/guides/features.md) / [中文功能清单](docs/guides/features-zh.md)
 - [Command reference and workflows](docs/usage.md)
 - [JSON/YAML schema](docs/output-schema.md)
-- [v3 contract](docs/compatibility.md), [roadmap](docs/roadmap.md), [changelog](CHANGELOG.md)
-- [Validation scope and real PVE acceptance](docs/validation-v3.md)
+- [v3 contract](docs/guides/compatibility.md), [changelog](CHANGELOG.md)
+- [Validation scope and real PVE acceptance](docs/reports/2026-10-29-v3/README.md)
 
 ```bash
 make fmt check test test-race build docs-check

@@ -1,8 +1,10 @@
 # pve v3 features
 
+[中文](features-zh.md)
+
 A resource-oriented, single-binary Proxmox VE CLI for a personal HomeLab.
-See [usage](docs/usage.md) for every command, flag, default and argument, and
-[output schema](docs/output-schema.md) for the JSON/YAML contract.
+See [usage](../usage.md) for every command, flag, default and argument, and
+[output schema](../output-schema.md) for the JSON/YAML contract.
 
 - Verified LXC push/pull with explicit replacement. SSH setup hints and distinct interruption errors.
 - Uploads distinguish explicit destination or digest rejection from uncertain delivery.

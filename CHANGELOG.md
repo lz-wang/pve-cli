@@ -126,7 +126,7 @@
 - Real acceptance did not cover guest startup, application health,
   different-name bridges, remote migration or network fault injection.
   Exceptional outcomes remain covered by local contract tests.
-  See [the validation record](docs/validation-v3.md) for evidence and scope.
+  See [the validation record](docs/reports/2026-10-29-v3/README.md) for evidence and scope.
 
 ## v3.0.0 - 2026-10-29
 
@@ -189,7 +189,7 @@
 ## v2.0.0 - 2026-10-05
 
 The breaking changes in this section supersede the v1.x stability promise;
-see `docs/compatibility.md` for the v1 to v2 migration summary. No v1
+see `docs/guides/compatibility.md` for the v1 to v2 migration summary. No v1
 compatibility aliases or hidden stubs are provided.
 
 ### Added

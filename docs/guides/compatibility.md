@@ -35,5 +35,5 @@ Scripts should use JSON/YAML and the exit-code contract.
 
 Removal/renaming of documented commands or fields, field-type changes, changes
 to argument meaning, output-stream changes, or weakening required confirmation
-need another major version. See [usage](usage.md) and [schema](output-schema.md)
+need another major version. See [usage](../usage.md) and [schema](../output-schema.md)
 for the complete current contract.

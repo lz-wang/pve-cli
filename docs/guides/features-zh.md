@@ -1,8 +1,10 @@
 # pve v3 功能清单
 
+[English](features.md)
+
 面向个人 HomeLab 的资源式、单二进制 Proxmox VE CLI。
-全部命令、参数与默认值见[使用指南](docs/usage.md)，JSON/YAML 契约见
-[输出 Schema](docs/output-schema.md)。
+全部命令、参数与默认值见[使用指南](../usage.md)，JSON/YAML 契约见
+[输出 Schema](../output-schema.md)。
 
 - LXC 单文件上传和下载强制校验 SHA-256，覆盖需确认。增加 SSH 配置提示，区分超时、取消和远程失败。
 - 上传区分目标或摘要明确被拒绝与传输结果未知。

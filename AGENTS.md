@@ -66,7 +66,7 @@ Keep the tool small and predictable. Do not turn it into:
   start, shutdown, reboot, and stop.
 - Put clone, config, resize, migrate, snapshot, delete, output formats, and
   scripting details in `docs/usage.md`.
-- Keep `FEATURES.md` and `FEATURES-zhCN.md` synchronized with user-facing tool
+- Keep `docs/guides/features.md` and `docs/guides/features-zh.md` synchronized with user-facing tool
   capabilities. Whenever commands, flags, output contracts, safety behavior, or
   supported workflows change, update both files in the same change.
 - Keep dangerous commands such as delete and snapshot rollback separate from
@@ -86,6 +86,10 @@ Keep the tool small and predictable. Do not turn it into:
 - Never log raw API error bodies; they can echo submitted credentials.
 - Prefer examples that use placeholder endpoints, token IDs, and environment
   variable names.
+
+## Validation and release
+
+Read the [validation guide](docs/agents/validation.md) before changing command output or preparing a release. See the [v3 contract](docs/guides/compatibility.md).
 
 ## Common Commands
 
