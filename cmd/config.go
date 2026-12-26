@@ -10,7 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -20,7 +22,7 @@ func newConfigCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "config",
 		Usage: "Manage pve profiles",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			newConfigListCommand(deps),
 			newConfigShowCommand(deps),
 			newConfigAddCommand(deps),
@@ -35,7 +37,7 @@ func newConfigListCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "ls",
 		Usage: "List profile names and endpoints",
-		Action: func(c *cli.Context) error {
+		Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -50,7 +52,7 @@ func newConfigListCommand(deps Dependencies) *cli.Command {
 			for _, name := range configProfileNames(cfg) {
 				rows = append(rows, output.ConfigProfileRow{Name: name, Endpoint: cfg.Profiles[name].Endpoint})
 			}
-			return output.WriteConfigProfileList(c.App.Writer, rows)
+			return output.WriteConfigProfileList(c.Root().Writer, rows)
 		},
 	}
 }
@@ -61,7 +63,7 @@ func newConfigShowCommand(deps Dependencies) *cli.Command {
 		Usage:     "Show the current or named profile, or all profiles, as tables",
 		ArgsUsage: "[NAME]",
 		Flags:     []cli.Flag{&cli.BoolFlag{Name: "all", Usage: "show all profiles"}},
-		Action: func(c *cli.Context) error {
+		Action: func(_ context.Context, c *cli.Command) error {
 			if c.NArg() > 1 {
 				return errors.New("config show accepts at most one profile name")
 			}
@@ -117,10 +119,10 @@ func newConfigShowCommand(deps Dependencies) *cli.Command {
 				}
 				rows = append(rows, row)
 			}
-			if err := output.WriteConfigProfiles(c.App.Writer, rows); err != nil {
+			if err := output.WriteConfigProfiles(c.Root().Writer, rows); err != nil {
 				return err
 			}
-			return writeConfigPath(c.App.Writer, path)
+			return writeConfigPath(c.Root().Writer, path)
 		},
 	}
 }
@@ -140,7 +142,7 @@ func newConfigSetCommand(deps Dependencies) *cli.Command {
 			&cli.StringFlag{Name: "timeout", Value: "30s", Usage: "PVE API request timeout for this profile"},
 			&cli.StringFlag{Name: "default-output", Value: output.FormatTable, Usage: "default output format: table,json,yaml"},
 		},
-		Action: func(c *cli.Context) error {
+		Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -176,7 +178,7 @@ func newConfigUseCommand() *cli.Command {
 		Name:      "use",
 		Usage:     "Select the current profile",
 		ArgsUsage: "NAME",
-		Action: func(c *cli.Context) error {
+		Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}

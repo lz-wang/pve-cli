@@ -27,7 +27,7 @@
 
 ## CLI 与配置
 
-- 可执行文件为 `pve`，Go Module 为 `github.com/lz-wang/pve-cli/v3`，使用 urfave/cli/v2。
+- 可执行文件为 `pve`，Go Module 为 `github.com/lz-wang/pve-cli/v3`，使用 urfave/cli/v3。
 - 帮助按 Dashboard、Guests、Infrastructure、Local 分组。
 - 各命令支持表格、JSON/YAML 结果；stdout 输出结果，stderr 输出进度及 UPID。
 - 全局配置路径、Profile、API 超时、TLS 和详细日志选项；本地异步等待。

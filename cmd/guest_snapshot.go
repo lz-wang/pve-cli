@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 )
@@ -10,17 +12,17 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "snapshot",
 		Usage: "Manage guest snapshots",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			{
 				Name:      "ls",
 				Usage:     "List snapshots",
 				ArgsUsage: "VMID",
 				Flags:     append(commonNodeFlag(), commonOutputFlags()...),
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 1); err != nil {
 						return err
 					}
-					vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+					vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 					if err != nil {
 						return err
 					}
@@ -28,7 +30,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 					if err != nil {
 						return err
 					}
-					rows, err := guestService(kind, rt).ListSnapshots(c.Context, vmid, c.String("node"))
+					rows, err := guestService(kind, rt).ListSnapshots(ctx, vmid, c.String("node"))
 					if err != nil {
 						return err
 					}
@@ -45,11 +47,11 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 					&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 					&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 				},
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 2); err != nil {
 						return err
 					}
-					vmid, err := resolveGuestID(c, kind, deps, c.Args().Get(0))
+					vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().Get(0))
 					if err != nil {
 						return err
 					}
@@ -61,7 +63,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 					if err != nil {
 						return err
 					}
-					return guestService(kind, rt).CreateSnapshot(c.Context, vmid, c.String("node"), snapshotName)
+					return guestService(kind, rt).CreateSnapshot(ctx, vmid, c.String("node"), snapshotName)
 				},
 			},
 			{
@@ -76,11 +78,11 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 					&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 					&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 				},
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 2); err != nil {
 						return err
 					}
-					vmid, err := resolveGuestID(c, kind, deps, c.Args().Get(0))
+					vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().Get(0))
 					if err != nil {
 						return err
 					}
@@ -93,7 +95,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 						return err
 					}
 					svc := guestService(kind, rt)
-					plan, err := svc.PlanSnapshot(c.Context, vmid, c.String("node"), snapshotName, c.Command.Name)
+					plan, err := svc.PlanSnapshot(ctx, vmid, c.String("node"), snapshotName, c.Name)
 					if err != nil {
 						return err
 					}
@@ -101,7 +103,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 						return output.WriteSnapshotPlan(rt.stdout, rt.format, plan)
 					}
 					if !c.Bool("yes") {
-						row, err := svc.Get(c.Context, vmid, c.String("node"))
+						row, err := svc.Get(ctx, vmid, c.String("node"))
 						if err != nil {
 							return err
 						}
@@ -109,7 +111,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 							return err
 						}
 					}
-					return svc.DeleteSnapshot(c.Context, vmid, c.String("node"), snapshotName)
+					return svc.DeleteSnapshot(ctx, vmid, c.String("node"), snapshotName)
 				},
 			},
 			{
@@ -124,11 +126,11 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 					&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 					&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 				},
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 2); err != nil {
 						return err
 					}
-					vmid, err := resolveGuestID(c, kind, deps, c.Args().Get(0))
+					vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().Get(0))
 					if err != nil {
 						return err
 					}
@@ -141,7 +143,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 						return err
 					}
 					svc := guestService(kind, rt)
-					plan, err := svc.PlanSnapshot(c.Context, vmid, c.String("node"), snapshotName, c.Command.Name)
+					plan, err := svc.PlanSnapshot(ctx, vmid, c.String("node"), snapshotName, c.Name)
 					if err != nil {
 						return err
 					}
@@ -149,7 +151,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 						return output.WriteSnapshotPlan(rt.stdout, rt.format, plan)
 					}
 					if !c.Bool("yes") {
-						row, err := svc.Get(c.Context, vmid, c.String("node"))
+						row, err := svc.Get(ctx, vmid, c.String("node"))
 						if err != nil {
 							return err
 						}
@@ -157,7 +159,7 @@ func guestSnapshotCommand(kind string, deps Dependencies) *cli.Command {
 							return err
 						}
 					}
-					return svc.RollbackSnapshot(c.Context, vmid, c.String("node"), snapshotName)
+					return svc.RollbackSnapshot(ctx, vmid, c.String("node"), snapshotName)
 				},
 			},
 		},

@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -12,7 +14,7 @@ func guestListCommand(kind string, deps Dependencies) *cli.Command {
 		Name:  "ls",
 		Usage: guestListUsage(kind),
 		Flags: append(append(commonNodeFlag(), guestQueryFlags()...), commonOutputFlags()...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -21,7 +23,7 @@ func guestListCommand(kind string, deps Dependencies) *cli.Command {
 				return err
 			}
 			svc := guestService(kind, rt)
-			rows, err := svc.List(c.Context, c.String("node"))
+			rows, err := svc.List(ctx, c.String("node"))
 			if err != nil {
 				return err
 			}
@@ -48,11 +50,11 @@ func guestGetCommand(kind string, deps Dependencies) *cli.Command {
 		Usage:     "Show guest details",
 		ArgsUsage: "VMID",
 		Flags:     append(commonNodeFlag(), commonOutputFlags()...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -61,7 +63,7 @@ func guestGetCommand(kind string, deps Dependencies) *cli.Command {
 				return err
 			}
 			svc := guestService(kind, rt)
-			row, err := svc.Get(c.Context, vmid, c.String("node"))
+			row, err := svc.Get(ctx, vmid, c.String("node"))
 			if err != nil {
 				return err
 			}
@@ -76,11 +78,11 @@ func guestControlCommand(kind, name, usage string, deps Dependencies) *cli.Comma
 		Usage:     usage,
 		ArgsUsage: "VMID",
 		Flags:     commonControlFlags(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -91,13 +93,13 @@ func guestControlCommand(kind, name, usage string, deps Dependencies) *cli.Comma
 			svc := guestService(kind, rt)
 			switch name {
 			case "start":
-				return svc.Start(c.Context, vmid, c.String("node"))
+				return svc.Start(ctx, vmid, c.String("node"))
 			case "shutdown":
-				return svc.Shutdown(c.Context, vmid, c.String("node"))
+				return svc.Shutdown(ctx, vmid, c.String("node"))
 			case "stop":
-				return svc.Stop(c.Context, vmid, c.String("node"))
+				return svc.Stop(ctx, vmid, c.String("node"))
 			case "reboot":
-				return svc.Reboot(c.Context, vmid, c.String("node"))
+				return svc.Reboot(ctx, vmid, c.String("node"))
 			default:
 				return nil
 			}

@@ -1,8 +1,9 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -13,7 +14,7 @@ func newVMCloudInitCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "cloud-init",
 		Usage: "Inspect and manage PVE cloud-init settings",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			vmCloudInitGetCommand(deps),
 			vmCloudInitSetCommand(deps),
 			vmCloudInitRegenerateCommand(deps),
@@ -29,11 +30,11 @@ func vmCloudInitRegenerateCommand(deps Dependencies) *cli.Command {
 		Flags: append(commonOutputFlags(), []cli.Flag{
 			&cli.StringFlag{Name: "node", Usage: "PVE node name"},
 		}...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -41,7 +42,7 @@ func vmCloudInitRegenerateCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			if err := pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Regenerate(c.Context, vmid, c.String("node")); err != nil {
+			if err := pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Regenerate(ctx, vmid, c.String("node")); err != nil {
 				return err
 			}
 			return output.WriteOperation(rt.stdout, rt.format, output.OperationResult{Resource: "vm", VMID: vmid, Node: c.String("node"), Status: "succeeded"})
@@ -60,11 +61,11 @@ func vmCloudInitGetCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -72,7 +73,7 @@ func vmCloudInitGetCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			config, err := pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Get(c.Context, vmid, c.String("node"))
+			config, err := pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Get(ctx, vmid, c.String("node"))
 			if err != nil {
 				return err
 			}
@@ -101,11 +102,11 @@ func vmCloudInitSetCommand(deps Dependencies) *cli.Command {
 		Usage:     "Update cloud-init settings",
 		ArgsUsage: "VMID",
 		Flags:     append(flags, commonOutputFlags()...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -119,7 +120,7 @@ func vmCloudInitSetCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 			rt.tasks.ResultWriter = rt.stdout
-			return pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Set(c.Context, vmid, c.String("node"), pve.CloudInitSetOptions{
+			return pve.NewCloudInitService(rt.backend, rt.tasks, rt.logger, rt.verbose).Set(ctx, vmid, c.String("node"), pve.CloudInitSetOptions{
 				User:         c.String("user"),
 				PasswordEnv:  c.String("password-env"),
 				SSHKeyFile:   c.String("ssh-key-file"),
@@ -140,7 +141,7 @@ func cloudInitIPConfigFlags() []cli.Flag {
 	}
 }
 
-func parseCloudInitIPConfigs(c *cli.Context) (map[string]string, error) {
+func parseCloudInitIPConfigs(c *cli.Command) (map[string]string, error) {
 	ipConfigs := make(map[string]string)
 	for i := 0; i < 4; i++ {
 		name := fmt.Sprintf("ipconfig%d", i)

@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -23,7 +25,7 @@ func guestRestoreCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 			&cli.StringFlag{Name: "output", Aliases: []string{"o"}, Usage: "output format: table,json,yaml"},
 		},
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -45,7 +47,7 @@ func guestRestoreCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			result, err := pve.NewRestoreService(rt.backend, rt.tasks).Restore(c.Context, pve.RestoreOptions{
+			result, err := pve.NewRestoreService(rt.backend, rt.tasks).Restore(ctx, pve.RestoreOptions{
 				Kind:      kind,
 				Archive:   c.Args().First(),
 				Node:      c.String("node"),

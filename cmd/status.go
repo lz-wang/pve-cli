@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -12,7 +14,7 @@ func newStatusCommand(deps Dependencies) *cli.Command {
 		Name:  "status",
 		Usage: "Show HomeLab status overview across nodes, guests, storage, and backups",
 		Flags: commonOutputFlags(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -20,7 +22,7 @@ func newStatusCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			report, err := pve.NewStatusService(rt.backend).Report(c.Context)
+			report, err := pve.NewStatusService(rt.backend).Report(ctx)
 			if err != nil {
 				return err
 			}

@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -13,7 +15,7 @@ func newFirewallCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "firewall",
 		Usage: "Inspect firewall status and rules (read-only)",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			firewallStatusCommand(deps),
 			firewallListCommand(deps),
 		},
@@ -31,7 +33,7 @@ func firewallScopeFlags() []cli.Flag {
 	)
 }
 
-func parseFirewallScopeFromFlags(c *cli.Context) (pve.FirewallScope, error) {
+func parseFirewallScopeFromFlags(c *cli.Command) (pve.FirewallScope, error) {
 	kind, err := pve.ParseFirewallScopeKind(c.String("scope"))
 	if err != nil {
 		return pve.FirewallScope{}, err
@@ -44,7 +46,7 @@ func firewallStatusCommand(deps Dependencies) *cli.Command {
 		Name:  "status",
 		Usage: "Show whether the firewall is enabled for a scope",
 		Flags: firewallScopeFlags(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -56,7 +58,7 @@ func firewallStatusCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			row, err := pve.NewFirewallService(rt.backend, rt.logger, rt.verbose).Status(c.Context, scope)
+			row, err := pve.NewFirewallService(rt.backend, rt.logger, rt.verbose).Status(ctx, scope)
 			if err != nil {
 				return err
 			}
@@ -70,7 +72,7 @@ func firewallListCommand(deps Dependencies) *cli.Command {
 		Name:  "ls",
 		Usage: "List firewall rules for a scope",
 		Flags: firewallScopeFlags(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -82,7 +84,7 @@ func firewallListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewFirewallService(rt.backend, rt.logger, rt.verbose).Rules(c.Context, scope)
+			rows, err := pve.NewFirewallService(rt.backend, rt.logger, rt.verbose).Rules(ctx, scope)
 			if err != nil {
 				return err
 			}

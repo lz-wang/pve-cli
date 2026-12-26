@@ -1,7 +1,8 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+	"github.com/urfave/cli/v3"
 	"strconv"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -12,7 +13,7 @@ func newGuestAggregateCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "guest",
 		Usage: "Inspect and operate on VM/QEMU and LXC guests",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			guestAggregateListCommand(deps),
 			guestAggregateGetCommand(deps),
 			guestBulkCommand("start", "Start matching guests in bulk", deps),
@@ -40,7 +41,7 @@ func guestAggregateListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -60,8 +61,8 @@ func guestAggregateListCommand(deps Dependencies) *cli.Command {
 			}
 
 			svc := pve.NewGuestAggregateService(rt.backend, rt.logger, rt.verbose)
-			rows, err := svc.List(c.Context, pve.GuestListOptions{
-				RequireComplete: c.Bool("all-profiles") || c.IsSet("profiles"),
+			rows, err := svc.List(ctx, pve.GuestListOptions{
+				RequireComplete: profileQueryComplete(ctx, c),
 				Node:            c.String("node"),
 				Type:            guestType,
 				Status:          c.String("status"),
@@ -93,7 +94,7 @@ func guestAggregateGetCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -117,9 +118,9 @@ func guestAggregateGetCommand(deps Dependencies) *cli.Command {
 				if c.String("name") != "" {
 					name = c.String("name")
 				}
-				row, err = svc.GetNamed(c.Context, name, options)
+				row, err = svc.GetNamed(ctx, name, options)
 			} else {
-				row, err = svc.Get(c.Context, vmid, options)
+				row, err = svc.Get(ctx, vmid, options)
 			}
 			if err != nil {
 				return err

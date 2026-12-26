@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -16,7 +18,7 @@ func newVMAgentCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "agent",
 		Usage: "Query the QEMU guest agent of a VM",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			vmAgentPingCommand(deps),
 			vmAgentNetworkCommand(deps),
 			vmAgentExecCommand(deps),
@@ -30,11 +32,11 @@ func vmAgentPingCommand(deps Dependencies) *cli.Command {
 		Usage:     "Check that the guest agent answers",
 		ArgsUsage: "VMID",
 		Flags:     commonNodeFlag(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -42,7 +44,7 @@ func vmAgentPingCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			if err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Ping(c.Context, vmid, c.String("node")); err != nil {
+			if err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Ping(ctx, vmid, c.String("node")); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintln(rt.stdout, "agent ok")
@@ -62,11 +64,11 @@ func vmAgentNetworkCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -74,7 +76,7 @@ func vmAgentNetworkCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Network(c.Context, vmid, c.String("node"))
+			rows, err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Network(ctx, vmid, c.String("node"))
 			if err != nil {
 				return err
 			}
@@ -96,11 +98,11 @@ func vmAgentExecCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() < 2 {
 				return fmt.Errorf("expected VMID and COMMAND, for example: pve vm agent exec 100 -- /usr/bin/uname -a")
 			}
-			vmid, err := resolveGuestID(c, "vm", deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, "vm", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -116,7 +118,7 @@ func vmAgentExecCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			result, err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Exec(c.Context, vmid, c.String("node"), pve.AgentExecOptions{
+			result, err := pve.NewAgentService(rt.backend, rt.logger, rt.verbose).Exec(ctx, vmid, c.String("node"), pve.AgentExecOptions{
 				Command: command,
 				Input:   c.String("input"),
 				Timeout: durationFlag(c, "timeout"),

@@ -1,10 +1,11 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"time"
 )
 
@@ -17,7 +18,7 @@ func backupAuditCommand(deps Dependencies) *cli.Command {
 		&cli.BoolFlag{Name: "include-templates", Usage: "include guest templates"},
 		&cli.DurationFlag{Name: "max-age", Value: 7 * 24 * time.Hour, Usage: "maximum archive age"},
 		&cli.BoolFlag{Name: "strict", Usage: "exit nonzero unless selected guests have recent archives without configuration exclusions"},
-	}, commonOutputFlags()...), Action: func(c *cli.Context) error {
+	}, commonOutputFlags()...), Action: func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 0); err != nil {
 			return err
 		}
@@ -37,7 +38,7 @@ func backupAuditCommand(deps Dependencies) *cli.Command {
 		if err != nil {
 			return err
 		}
-		report, err := pve.AuditBackups(c.Context, rt.backend, pve.BackupAuditOptions{Node: c.String("node"), Kind: kind, IDs: c.IntSlice("vmid"), Tags: c.StringSlice("tag"), IncludeTemplates: c.Bool("include-templates"), MaxAge: c.Duration("max-age")})
+		report, err := pve.AuditBackups(ctx, rt.backend, pve.BackupAuditOptions{Node: c.String("node"), Kind: kind, IDs: c.IntSlice("vmid"), Tags: c.StringSlice("tag"), IncludeTemplates: c.Bool("include-templates"), MaxAge: c.Duration("max-age")})
 		if err != nil {
 			return err
 		}

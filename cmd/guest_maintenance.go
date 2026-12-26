@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
 )
@@ -23,7 +25,7 @@ func guestMigrateCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 		}...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -31,7 +33,7 @@ func guestMigrateCommand(kind string, deps Dependencies) *cli.Command {
 			if target == "" {
 				return fmt.Errorf("%w: --target is required", pve.ErrInvalid)
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -39,7 +41,7 @@ func guestMigrateCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			return guestService(kind, rt).Migrate(c.Context, vmid, c.String("node"), pve.MigrateOptions{
+			return guestService(kind, rt).Migrate(ctx, vmid, c.String("node"), pve.MigrateOptions{
 				Target: target,
 				Online: c.Bool("online"),
 			})
@@ -59,11 +61,11 @@ func guestResizeCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 		}...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -71,7 +73,7 @@ func guestResizeCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			return guestService(kind, rt).Resize(c.Context, vmid, c.String("node"), c.String("disk"), c.String("size"))
+			return guestService(kind, rt).Resize(ctx, vmid, c.String("node"), c.String("disk"), c.String("size"))
 		},
 	}
 }

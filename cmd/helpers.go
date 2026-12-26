@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 )
@@ -25,7 +25,7 @@ func parseVMID(value string) (int, error) {
 	return vmid, nil
 }
 
-func requireNoExtraArgs(c *cli.Context, want int) error {
+func requireNoExtraArgs(c *cli.Command, want int) error {
 	if c.NArg() == want || (want == 1 && c.NArg() == 0 && c.String("name") != "") {
 		return nil
 	}

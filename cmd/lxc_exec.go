@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -21,7 +23,7 @@ func newLXCExecCommand(deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "stdin", Usage: "forward standard input to the container command"},
 			&cli.DurationFlag{Name: "timeout", Usage: "terminate the command after this duration"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() < 2 {
 				return fmt.Errorf("%w: expected VMID -- COMMAND [ARGS...]", pve.ErrInvalid)
 			}
@@ -37,7 +39,7 @@ func newLXCExecCommand(deps Dependencies) *cli.Command {
 				return fmt.Errorf("%w: timeout must be positive", pve.ErrInvalid)
 			}
 
-			id, err := resolveGuestID(c, "lxc", deps, args[0])
+			id, err := resolveGuestID(ctx, c, "lxc", deps, args[0])
 			if err != nil {
 				return err
 			}
@@ -63,7 +65,7 @@ func newLXCExecCommand(deps Dependencies) *cli.Command {
 				options.Stderr = rt.stderr
 			}
 
-			result, err := pve.NewLXCExecService(guestService("lxc", rt), rt.sshRunner, rt.sshNode).Exec(c.Context, id, options)
+			result, err := pve.NewLXCExecService(guestService("lxc", rt), rt.sshRunner, rt.sshNode).Exec(ctx, id, options)
 			if rt.format != output.FormatTable {
 				if writeErr := output.WriteAgentExecResult(rt.stdout, rt.format, result); writeErr != nil {
 					return writeErr

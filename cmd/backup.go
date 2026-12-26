@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -11,7 +13,7 @@ func newBackupCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "backup",
 		Usage: "Inspect, copy and delete backup files",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			backupListCommand(deps),
 			backupAuditCommand(deps),
 			verifyReceiptCommand(deps),
@@ -37,7 +39,7 @@ func backupListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -49,7 +51,7 @@ func backupListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewBackupService(rt.backend, rt.tasks).List(c.Context, pve.BackupListOptions{
+			rows, err := pve.NewBackupService(rt.backend, rt.tasks).List(ctx, pve.BackupListOptions{
 				Node:    c.String("node"),
 				Storage: c.String("storage"),
 				VMID:    c.Int("vmid"),

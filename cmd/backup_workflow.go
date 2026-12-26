@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -33,7 +35,7 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion (required for the pipeline)", Required: true},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -72,7 +74,7 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 			if sourceNode == "" {
 				// The SSH host name is not necessarily the PVE node name;
 				// the backup stage runs on the source guest's actual node.
-				row, rowErr := guests.Get(c.Context, vmid, "")
+				row, rowErr := guests.Get(ctx, vmid, "")
 				if rowErr != nil {
 					return rowErr
 				}
@@ -100,11 +102,11 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 			if waitTimeout <= 0 {
 				waitTimeout = 30 * time.Minute
 			}
-			backupTasks := pve.TaskRunner{Wait: true, WaitTimeout: waitTimeout, ErrWriter: c.App.ErrWriter}
-			restoreTasks := pve.TaskRunner{Wait: true, WaitTimeout: waitTimeout, ErrWriter: c.App.ErrWriter}
+			backupTasks := pve.TaskRunner{Wait: true, WaitTimeout: waitTimeout, ErrWriter: c.Root().ErrWriter}
+			restoreTasks := pve.TaskRunner{Wait: true, WaitTimeout: waitTimeout, ErrWriter: c.Root().ErrWriter}
 
 			transfer := pve.NewBackupTransferService(
-				sides.sourceBackend, sourceNode, sourceRunner, targetContract, targetRunner, c.App.ErrWriter,
+				sides.sourceBackend, sourceNode, sourceRunner, targetContract, targetRunner, c.Root().ErrWriter,
 			)
 			workflow := pve.NewBackupCopyRestoreWorkflow(
 				pve.NewBackupService(sides.sourceBackend, backupTasks),
@@ -114,7 +116,7 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 				sides.targetBackend,
 			)
 
-			result, err := workflow.Run(c.Context, pve.BackupCopyRestoreOptions{Kind: kind,
+			result, err := workflow.Run(ctx, pve.BackupCopyRestoreOptions{Kind: kind,
 				VMID:           vmid,
 				BackupStorage:  c.String("backup-storage"),
 				Archive:        c.String("archive"),
@@ -129,7 +131,7 @@ func backupCopyRestoreCommand(deps Dependencies) *cli.Command {
 				result.Receipt.TargetProfile = c.String("to")
 				result.Receipt.TargetNode = sides.targetSSHProfile.Node
 			}
-			if writeErr := output.WriteWorkflowResult(c.App.Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
+			if writeErr := output.WriteWorkflowResult(c.Root().Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
 				return writeErr
 			}
 			return err

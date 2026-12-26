@@ -33,7 +33,7 @@ See [usage](docs/usage.md) for every command, flag, default and argument, and
 
 ## CLI and profiles
 
-- `pve` executable; `github.com/lz-wang/pve-cli/v3` Go module; urfave/cli/v2.
+- `pve` executable; `github.com/lz-wang/pve-cli/v3` Go module; urfave/cli/v3.
 - Dashboard, Guests, Infrastructure and Local help groups.
 - Per-command table/JSON/YAML results on stdout; progress and UPIDs on stderr.
 - Global config/profile, API timeout, TLS and verbose controls; local task waits.

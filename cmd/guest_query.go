@@ -1,8 +1,9 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"strconv"
 )
 
@@ -14,9 +15,9 @@ func guestQueryFlags() []cli.Flag {
 		&cli.BoolFlag{Name: "desc", Usage: "sort descending; missing metrics remain last"},
 	}
 }
-func resolveGuestID(c *cli.Context, kind string, deps Dependencies, value string) (int, error) {
+func resolveGuestID(ctx context.Context, c *cli.Command, kind string, deps Dependencies, value string) (int, error) {
 	explicitName := c.String("name")
-	if c.Command.Name == "clone" {
+	if c.Name == "clone" {
 		explicitName = ""
 	}
 	if explicitName == "" {
@@ -38,7 +39,7 @@ func resolveGuestID(c *cli.Context, kind string, deps Dependencies, value string
 	if byName {
 		value = explicitName
 	}
-	ref, err := guestService(kind, rt).Resolve(c.Context, value, c.String("node"), byName)
+	ref, err := guestService(kind, rt).Resolve(ctx, value, c.String("node"), byName)
 	if err != nil {
 		return 0, err
 	}

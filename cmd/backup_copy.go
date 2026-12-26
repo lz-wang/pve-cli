@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -23,7 +25,7 @@ func backupCopyCommand(deps Dependencies) *cli.Command {
 			&cli.StringFlag{Name: "target-storage", Usage: "target dir storage name", Required: true},
 			&cli.StringFlag{Name: "node", Usage: "source PVE node name (defaults to API resolution from the archive's storage listing)"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -49,7 +51,7 @@ func backupCopyCommand(deps Dependencies) *cli.Command {
 			if sourceNode == "" {
 				// The SSH host name is not necessarily the PVE node name;
 				// resolve the node whose storage actually lists the archive.
-				sourceNode, err = resolveSourceNodeForArchive(c.Context, sides.sourceBackend, volid)
+				sourceNode, err = resolveSourceNodeForArchive(ctx, sides.sourceBackend, volid)
 				if err != nil {
 					return err
 				}
@@ -71,9 +73,9 @@ func backupCopyCommand(deps Dependencies) *cli.Command {
 
 			service := pve.NewBackupTransferService(
 				sourceReader, sourceNode, sourceRunner,
-				targetContract, targetRunner, c.App.ErrWriter,
+				targetContract, targetRunner, c.Root().ErrWriter,
 			)
-			result, err := service.Copy(c.Context, pve.BackupCopyOptions{
+			result, err := service.Copy(ctx, pve.BackupCopyOptions{
 				Volid:         volid,
 				TargetStorage: c.String("target-storage"),
 			})
@@ -82,7 +84,7 @@ func backupCopyCommand(deps Dependencies) *cli.Command {
 				result.Receipt.TargetProfile = c.String("to")
 				result.Receipt.TargetNode = sides.targetSSHProfile.Node
 			}
-			if writeErr := output.WriteBackupCopyResult(c.App.Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
+			if writeErr := output.WriteBackupCopyResult(c.Root().Writer, crossProfileOutputFormat(c, sides), result); writeErr != nil {
 				return writeErr
 			}
 			return err

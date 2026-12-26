@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -13,7 +15,7 @@ func newTaskCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "task",
 		Usage: "Inspect and wait for PVE tasks",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			taskListCommand(deps),
 			taskGetCommand(deps),
 			taskLogCommand(deps),
@@ -40,7 +42,7 @@ func taskListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -56,8 +58,8 @@ func taskListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := taskService(rt).List(c.Context, pve.TaskListOptions{
-				RequireComplete: c.Bool("all-profiles") || c.IsSet("profiles"),
+			rows, err := taskService(rt).List(ctx, pve.TaskListOptions{
+				RequireComplete: profileQueryComplete(ctx, c),
 				Node:            c.String("node"),
 				Type:            c.String("type"),
 				Status:          status,
@@ -77,7 +79,7 @@ func taskGetCommand(deps Dependencies) *cli.Command {
 		Usage:     "Show task status",
 		ArgsUsage: "UPID",
 		Flags:     commonOutputFlags(),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -85,7 +87,7 @@ func taskGetCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			row, err := taskService(rt).Get(c.Context, c.Args().First())
+			row, err := taskService(rt).Get(ctx, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -105,7 +107,7 @@ func taskLogCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -118,7 +120,7 @@ func taskLogCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := taskService(rt).Log(c.Context, c.Args().First(), pve.TaskLogOptions{Tail: tail})
+			rows, err := taskService(rt).Log(ctx, c.Args().First(), pve.TaskLogOptions{Tail: tail})
 			if err != nil {
 				return err
 			}
@@ -138,7 +140,7 @@ func taskWaitCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -150,7 +152,7 @@ func taskWaitCommand(deps Dependencies) *cli.Command {
 			if _, err := fmt.Fprintf(rt.stderr, "waiting for task: %s\n", upid); err != nil {
 				return err
 			}
-			row, err := taskService(rt).Wait(c.Context, upid, rt.tasks.WaitTimeout)
+			row, err := taskService(rt).Wait(ctx, upid, rt.tasks.WaitTimeout)
 			if row.UPID != "" {
 				if writeErr := output.WriteTaskDetail(rt.stdout, rt.format, row); writeErr != nil {
 					return writeErr

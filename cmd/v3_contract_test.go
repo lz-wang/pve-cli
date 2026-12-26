@@ -2,7 +2,7 @@ package cmd
 
 import (
 	"bytes"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"strings"
 	"testing"
 )
@@ -28,7 +28,7 @@ func TestV3CommandFlagsUniqueAndNoLegacyFlags(t *testing.T) {
 					t.Fatal("node power must not wait")
 				}
 			}
-			walk(command.Subcommands)
+			walk(command.Commands)
 		}
 	}
 	walk(NewApp("test").Commands)

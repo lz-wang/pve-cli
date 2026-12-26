@@ -1,14 +1,15 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func nodePowerCommand(action string, deps Dependencies) *cli.Command {
-	return &cli.Command{Name: action, Usage: action + " a node after explicit confirmation", ArgsUsage: "NODE", Flags: append(commonOutputFlags(), &cli.BoolFlag{Name: "yes", Usage: "skip local node-name confirmation"}), Action: func(c *cli.Context) error {
+	return &cli.Command{Name: action, Usage: action + " a node after explicit confirmation", ArgsUsage: "NODE", Flags: append(commonOutputFlags(), &cli.BoolFlag{Name: "yes", Usage: "skip local node-name confirmation"}), Action: func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 1); err != nil {
 			return err
 		}
@@ -18,7 +19,7 @@ func nodePowerCommand(action string, deps Dependencies) *cli.Command {
 		}
 		node := c.Args().First()
 		svc := pve.NewNodeService(rt.backend)
-		plan, err := svc.PlanPower(c.Context, node, action)
+		plan, err := svc.PlanPower(ctx, node, action)
 		if err != nil {
 			return err
 		}
@@ -31,7 +32,7 @@ func nodePowerCommand(action string, deps Dependencies) *cli.Command {
 				return err
 			}
 		}
-		result, err := svc.Power(c.Context, node, action)
+		result, err := svc.Power(ctx, node, action)
 		if err != nil {
 			return err
 		}

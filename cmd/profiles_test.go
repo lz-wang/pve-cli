@@ -133,7 +133,7 @@ func TestProfileQueriesCancellation(t *testing.T) {
 	}})
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	err := app.RunContext(ctx, []string{"pve", "--config", writeTwoProfileConfig(t), "guest", "ls", "--all-profiles", "-o", "json"})
+	err := app.Run(ctx, []string{"pve", "--config", writeTwoProfileConfig(t), "guest", "ls", "--all-profiles", "-o", "json"})
 	var r output.ProfileReport
 	if err == nil || json.Unmarshal(out.Bytes(), &r) != nil || r.Complete || len(r.Results) != 2 {
 		t.Fatalf("%v %s", err, out.String())

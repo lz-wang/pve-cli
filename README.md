@@ -19,7 +19,7 @@ credential file, or an environment-variable reference. Profiles live in
 doctor output. See the [complete usage guide](docs/usage.md) for configuration,
 creation, disks, snapshots, backups and scripting.
 
-Build from source with Go 1.26 or newer:
+Build from source with Go 1.27 or newer:
 
 ```bash
 make build

@@ -1,10 +1,11 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"strings"
 )
 
@@ -19,7 +20,7 @@ func backupRestorePlanCommand(deps Dependencies) *cli.Command {
 		&cli.StringFlag{Name: "storage", Usage: "destination disk storage"},
 		&cli.StringSliceFlag{Name: "disk-storage", Usage: "planning-only disk=storage override"},
 		&cli.StringSliceFlag{Name: "bridge-map", Usage: "source=target bridge mapping"},
-	}, commonOutputFlags()...), Action: func(c *cli.Context) error {
+	}, commonOutputFlags()...), Action: func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 1); err != nil {
 			return err
 		}
@@ -46,11 +47,11 @@ func backupRestorePlanCommand(deps Dependencies) *cli.Command {
 		if err = output.ValidateFormat(format); err != nil {
 			return err
 		}
-		plan, err := pve.PlanArchiveRestore(c.Context, sides.sourceBackend, sides.targetBackend, pve.ArchivePlanOptions{SourceNode: c.String("node"), RestoreOptions: pve.RestoreOptions{Kind: kind, Archive: c.Args().First(), Node: c.String("target-node"), VMID: c.Int("target-vmid"), Storage: c.String("storage"), BridgeMap: bridges}, DiskStorage: disks})
+		plan, err := pve.PlanArchiveRestore(ctx, sides.sourceBackend, sides.targetBackend, pve.ArchivePlanOptions{SourceNode: c.String("node"), RestoreOptions: pve.RestoreOptions{Kind: kind, Archive: c.Args().First(), Node: c.String("target-node"), VMID: c.Int("target-vmid"), Storage: c.String("storage"), BridgeMap: bridges}, DiskStorage: disks})
 		if err != nil {
 			return err
 		}
-		if err = output.WriteMigrationPlan(c.App.Writer, format, plan); err != nil {
+		if err = output.WriteMigrationPlan(c.Root().Writer, format, plan); err != nil {
 			return err
 		}
 		if plan.Status == "failed" {

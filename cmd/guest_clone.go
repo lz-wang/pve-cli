@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -37,11 +39,11 @@ func guestCloneCommand(kind string, deps Dependencies) *cli.Command {
 		Usage:     "Clone a guest",
 		ArgsUsage: "SOURCE_VMID",
 		Flags:     flags,
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -49,7 +51,7 @@ func guestCloneCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			result, err := guestService(kind, rt).Clone(c.Context, vmid, c.String("node"), pve.CloneOptions{
+			result, err := guestService(kind, rt).Clone(ctx, vmid, c.String("node"), pve.CloneOptions{
 				NewID:       c.Int("newid"),
 				Name:        c.String("name"),
 				Hostname:    c.String("hostname"),

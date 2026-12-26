@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -40,7 +40,7 @@ func lxcMigratePlanCommand(deps Dependencies) *cli.Command {
 		Usage:     "Read-only cross-profile migration preflight (no mutations)",
 		ArgsUsage: "VMID",
 		Flags:     append(commonOutputFlags(), crossProfileMigrationFlags()...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -61,11 +61,11 @@ func lxcMigratePlanCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 			plan, err := pve.NewLXCService(sides.sourceBackend, pve.TaskRunner{}, nil, false).
-				PlanRemoteMigration(c.Context, vmid, sides.migrationOptions())
+				PlanRemoteMigration(ctx, vmid, sides.migrationOptions())
 			if err != nil {
 				return err
 			}
-			if err := output.WriteMigrationPlan(c.App.Writer, crossProfileOutputFormat(c, sides), plan); err != nil {
+			if err := output.WriteMigrationPlan(c.Root().Writer, crossProfileOutputFormat(c, sides), plan); err != nil {
 				return err
 			}
 			if plan.Status == "failed" {
@@ -89,7 +89,7 @@ func lxcMigrateRemoteCommand(deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -116,11 +116,11 @@ func lxcMigrateRemoteCommand(deps Dependencies) *cli.Command {
 
 			// Preflight with the same plan command: failing checks abort
 			// before any mutation.
-			plan, err := sourceService.PlanRemoteMigration(c.Context, vmid, sides.migrationOptions())
+			plan, err := sourceService.PlanRemoteMigration(ctx, vmid, sides.migrationOptions())
 			if err != nil {
 				return err
 			}
-			if err := output.WriteMigrationPlan(c.App.ErrWriter, "table", plan); err != nil {
+			if err := output.WriteMigrationPlan(c.Root().ErrWriter, "table", plan); err != nil {
 				return err
 			}
 			if plan.Status == "failed" {
@@ -131,8 +131,8 @@ func lxcMigrateRemoteCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			fmt.Fprintln(c.App.ErrWriter, "notice: the source PVE receives target API credentials for this migration; the source container is kept, the target container is not started")
-			fmt.Fprintln(c.App.ErrWriter, "notice: PVE remote migration is experimental upstream; an interrupted migration does not resume automatically")
+			fmt.Fprintln(c.Root().ErrWriter, "notice: the source PVE receives target API credentials for this migration; the source container is kept, the target container is not started")
+			fmt.Fprintln(c.Root().ErrWriter, "notice: PVE remote migration is experimental upstream; an interrupted migration does not resume automatically")
 
 			waitTimeout := c.Duration("wait-timeout")
 			if waitTimeout <= 0 {
@@ -141,13 +141,13 @@ func lxcMigrateRemoteCommand(deps Dependencies) *cli.Command {
 			runner := pve.TaskRunner{
 				Wait:         c.Bool("wait"),
 				WaitTimeout:  waitTimeout,
-				ErrWriter:    c.App.ErrWriter,
-				ResultWriter: c.App.Writer,
+				ErrWriter:    c.Root().ErrWriter,
+				ResultWriter: c.Root().Writer,
 				Format:       crossProfileOutputFormat(c, sides),
 				Resource:     "lxc",
 			}
 			sourceService = pve.NewLXCService(sides.sourceBackend, runner, nil, false)
-			_, err = sourceService.RemoteMigrate(c.Context, vmid, "", pve.RemoteMigrateOptions{
+			_, err = sourceService.RemoteMigrate(ctx, vmid, "", pve.RemoteMigrateOptions{
 				TargetEndpointBundle: bundle,
 				TargetStorageMap:     options.storageMap,
 				TargetBridgeMap:      options.bridgeMap,
@@ -201,7 +201,7 @@ func lxcMigrateCheckCommand(deps Dependencies) *cli.Command {
 			&cli.StringFlag{Name: "target-node", Usage: "target PVE node name"},
 			&cli.IntFlag{Name: "source-vmid", Usage: "source VMID (defaults to the target VMID)"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -218,7 +218,7 @@ func lxcMigrateCheckCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 			plan, err := pve.NewLXCService(sides.sourceBackend, pve.TaskRunner{}, nil, false).
-				CheckRemoteMigration(c.Context, vmid, pve.RemoteMigrationCheckOptions{
+				CheckRemoteMigration(ctx, vmid, pve.RemoteMigrationCheckOptions{
 					SourceVMID: c.Int("source-vmid"),
 					Target:     sides.targetBackend,
 					TargetNode: options.targetNode,
@@ -226,7 +226,7 @@ func lxcMigrateCheckCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			if err := output.WriteMigrationPlan(c.App.Writer, crossProfileOutputFormat(c, sides), plan); err != nil {
+			if err := output.WriteMigrationPlan(c.Root().Writer, crossProfileOutputFormat(c, sides), plan); err != nil {
 				return err
 			}
 			if plan.Status == "failed" {
@@ -254,7 +254,7 @@ type crossProfileMigrationRequest struct {
 	bridgeMap  map[string]string
 }
 
-func parseCrossProfileOptions(c *cli.Context) (crossProfileMigrationRequest, error) {
+func parseCrossProfileOptions(c *cli.Command) (crossProfileMigrationRequest, error) {
 	request := crossProfileMigrationRequest{
 		from:       strings.TrimSpace(c.String("from")),
 		to:         strings.TrimSpace(c.String("to")),
@@ -313,7 +313,7 @@ func (s crossProfileSides) migrationOptions() pve.CrossProfileMigrationOptions {
 	}
 }
 
-func buildCrossProfileSides(c *cli.Context, deps Dependencies, request crossProfileMigrationRequest) (*crossProfileSides, error) {
+func buildCrossProfileSides(c *cli.Command, deps Dependencies, request crossProfileMigrationRequest) (*crossProfileSides, error) {
 	deps = deps.withDefaults()
 	cfg, err := config.Load(c.String("config"))
 	if err != nil {
@@ -378,7 +378,7 @@ func sshRunnersFor(deps Dependencies, sides *crossProfileSides) (pve.CommandRunn
 
 // crossProfileOutputFormat resolves -o with the source profile's
 // default_output applied, matching the runtime commands' behavior.
-func crossProfileOutputFormat(c *cli.Context, sides *crossProfileSides) string {
+func crossProfileOutputFormat(c *cli.Command, sides *crossProfileSides) string {
 	format := c.String("output")
 	if format == "" {
 		format = sides.sourceProfile.DefaultOutput
@@ -453,7 +453,7 @@ func resolveSourceNodeForArchive(ctx context.Context, backend pve.Backend, volid
 	return "", fmt.Errorf("%w: archive %s not found on any source node; pass --node explicitly", pve.ErrNotFound, volid)
 }
 
-func crossProfileBackend(c *cli.Context, deps Dependencies, profile config.Profile, extraSecrets ...string) (pve.Backend, error) {
+func crossProfileBackend(c *cli.Command, deps Dependencies, profile config.Profile, extraSecrets ...string) (pve.Backend, error) {
 	secret, err := config.ResolveTokenSecret(profile)
 	if err != nil {
 		return nil, err

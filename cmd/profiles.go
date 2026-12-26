@@ -2,8 +2,8 @@ package cmd
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"io"
 	"sort"
@@ -14,31 +14,46 @@ import (
 	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 // Only these read-only entry points accept multiple profiles.
-func enableProfileQueries(commands []*cli.Command, prefix string) {
+func enableProfileQueries(commands []*cli.Command, prefix string, rebuild func() *cli.Command) {
 	for _, command := range commands {
 		path := strings.TrimSpace(prefix + " " + command.Name)
 		switch path {
 		case "status", "check", "guest ls", "storage usage", "task ls", "backup audit":
-			wrapProfileQuery(command, path)
+			wrapProfileQuery(command, path, rebuild)
 		}
-		enableProfileQueries(command.Subcommands, path)
+		enableProfileQueries(command.Commands, path, rebuild)
 	}
 }
 
-func wrapProfileQuery(command *cli.Command, path string) {
+// profileQueryKey marks the context of a single-profile child run issued by
+// the multi-profile wrapper: its queries must report partial failures as
+// incomplete, like a direct --all-profiles run does.
+type profileQueryKey struct{}
+
+// profileQueryComplete reports whether list queries must surface node
+// failures instead of skipping them: direct --all-profiles/--profiles runs
+// and the wrapper's per-profile children both require complete results.
+func profileQueryComplete(ctx context.Context, c *cli.Command) bool {
+	if complete, ok := ctx.Value(profileQueryKey{}).(bool); ok {
+		return complete
+	}
+	return c.Bool("all-profiles") || c.IsSet("profiles")
+}
+
+func wrapProfileQuery(command *cli.Command, path string, rebuild func() *cli.Command) {
 	command.Flags = append(command.Flags,
 		&cli.BoolFlag{Name: "all-profiles", Usage: "query all configured profiles (read-only)"},
 		&cli.StringSliceFlag{Name: "profiles", Usage: "profile names, comma-separated or repeatable"},
 		&cli.IntFlag{Name: "workers", Value: 4, Usage: "parallel profile queries (1-8)"},
 	)
 	action := command.Action
-	command.Action = func(c *cli.Context) error {
+	command.Action = func(ctx context.Context, c *cli.Command) error {
 		if !c.Bool("all-profiles") && !c.IsSet("profiles") {
-			return action(c)
+			return action(ctx, c)
 		}
 		if c.Bool("all-profiles") && c.IsSet("profiles") || c.String("profile") != "" {
 			return fmt.Errorf("%w: choose --profile, --profiles or --all-profiles", pve.ErrInvalid)
@@ -90,26 +105,34 @@ func wrapProfileQuery(command *cli.Command, path string) {
 				defer wg.Done()
 				for i := range jobs {
 					row := output.ProfileResult{Profile: names[i], Complete: true}
-					if err := c.Context.Err(); err != nil {
+					if err := ctx.Err(); err != nil {
 						row.Complete = false
 						row.Error = err.Error()
 						report.Results[i] = row
 						continue
 					}
+					// Each profile query runs on its own command tree with
+					// captured writers, so concurrent queries share no mutable
+					// framework state; the rebuild closure reproduces the same
+					// constructor, dependencies and build info. The child runs
+					// on a fresh context that only carries cancellation over
+					// from the parent run: a command tree started with the
+					// invoking context would adopt the wrapper's command as
+					// its parent and write into the outer writers.
 					var stdout, stderr bytes.Buffer
-					app := *c.App
+					app := rebuild()
 					app.Writer = &stdout
 					app.ErrWriter = &stderr
-					fs := flag.NewFlagSet(path, flag.ContinueOnError)
-					fs.String("profile", names[i], "")
-					fs.String("output", "json", "")
-					_ = fs.Set("profile", names[i])
-					_ = fs.Set("output", "json")
-					_ = fs.Parse(c.Args().Slice())
-					child := cli.NewContext(&app, fs, c)
-					child.Context = c.Context
-					child.Command = c.Command
-					err := action(child)
+					childCtx, cancel := context.WithCancel(context.WithValue(context.Background(), profileQueryKey{}, true))
+					go func() {
+						select {
+						case <-ctx.Done():
+							cancel()
+						case <-childCtx.Done():
+						}
+					}()
+					err := app.Run(childCtx, profileQueryArgs(c, names[i]))
+					cancel()
 					if stdout.Len() > 0 {
 						decoder := json.NewDecoder(&stdout)
 						decoder.UseNumber()
@@ -150,7 +173,7 @@ func wrapProfileQuery(command *cli.Command, path string) {
 				report.Complete = false
 			}
 		}
-		err = output.Write(c.App.Writer, format, report, func(w io.Writer) error {
+		err = output.Write(c.Root().Writer, format, report, func(w io.Writer) error {
 			for _, row := range report.Results {
 				if _, e := fmt.Fprintf(w, "PROFILE %s (complete=%t)\n", row.Profile, row.Complete); e != nil {
 					return e
@@ -176,6 +199,50 @@ func wrapProfileQuery(command *cli.Command, path string) {
 		}
 		return nil
 	}
+}
+
+// profileQueryArgs rebuilds a single-profile invocation of the wrapped
+// command: the same command path, every user-set flag from the current
+// invocation, and the positional arguments, with the profile pinned to
+// name and the output forced to JSON. The profile-selection flags and any
+// output format are excluded so the child run executes exactly one
+// profile.
+func profileQueryArgs(c *cli.Command, name string) []string {
+	skip := map[string]bool{"profile": true, "output": true, "o": true, "all-profiles": true, "profiles": true, "workers": true}
+	args := []string{"pve"}
+	lineage := c.Lineage()
+	// lineage is child-to-root: walk from the command just below the root
+	// down to the wrapped leaf to rebuild the subcommand path.
+	for i := len(lineage) - 2; i >= 0; i-- {
+		args = append(args, lineage[i].Name)
+	}
+	args = append(args, "--profile", name, "--output", "json")
+	for _, cmd := range lineage {
+		for _, flag := range cmd.Flags {
+			if !flag.IsSet() {
+				continue
+			}
+			names := flag.Names()
+			if len(names) == 0 || skip[names[0]] {
+				continue
+			}
+			switch value := flag.Get().(type) {
+			case bool:
+				args = append(args, "--"+names[0])
+			case []string:
+				for _, item := range value {
+					args = append(args, "--"+names[0], item)
+				}
+			case []int:
+				for _, item := range value {
+					args = append(args, "--"+names[0], strconv.Itoa(item))
+				}
+			default:
+				args = append(args, "--"+names[0], fmt.Sprint(value))
+			}
+		}
+	}
+	return append(args, c.Args().Slice()...)
 }
 
 func renderProfileData(w io.Writer, path string, data any) error {

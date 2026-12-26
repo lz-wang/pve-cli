@@ -1,17 +1,20 @@
 package cmd
 
 import (
+	"context"
+
+	"github.com/urfave/cli/v3"
+
 	"github.com/lz-wang/pve-cli/v3/internal/output"
-	"github.com/urfave/cli/v2"
 )
 
 func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
-	return &cli.Command{Name: "config", Usage: "Read or update native guest configuration", Subcommands: []*cli.Command{
-		{Name: "get", Usage: "Read native PVE configuration (credentials redacted)", ArgsUsage: "VMID", Flags: append(commonNodeFlag(), commonOutputFlags()...), Action: func(c *cli.Context) error {
+	return &cli.Command{Name: "config", Usage: "Read or update native guest configuration", Commands: []*cli.Command{
+		{Name: "get", Usage: "Read native PVE configuration (credentials redacted)", ArgsUsage: "VMID", Flags: append(commonNodeFlag(), commonOutputFlags()...), Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			id, err := resolveGuestID(c, kind, deps, c.Args().First())
+			id, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -20,17 +23,17 @@ func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
 				return err
 			}
 			svc := guestService(kind, rt)
-			row, err := svc.Get(c.Context, id, c.String("node"))
+			row, err := svc.Get(ctx, id, c.String("node"))
 			if err != nil {
 				return err
 			}
-			cfg, err := svc.NativeConfig(c.Context, id, row.Node)
+			cfg, err := svc.NativeConfig(ctx, id, row.Node)
 			if err != nil {
 				return err
 			}
 			return output.WriteGuestConfig(rt.stdout, rt.format, output.GuestConfig{Resource: kind, VMID: id, Node: row.Node, Config: cfg})
 		}},
-		{Name: "set", Usage: "Set native PVE configuration", ArgsUsage: "VMID", Flags: append(commonControlFlags(), &cli.StringSliceFlag{Name: "set", Usage: "repeatable key=value"}), Action: func(c *cli.Context) error {
+		{Name: "set", Usage: "Set native PVE configuration", ArgsUsage: "VMID", Flags: append(commonControlFlags(), &cli.StringSliceFlag{Name: "set", Usage: "repeatable key=value"}), Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -38,7 +41,7 @@ func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			id, err := resolveGuestID(c, kind, deps, c.Args().First())
+			id, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -47,7 +50,7 @@ func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
 				return err
 			}
 			rt.tasks.ResultWriter = rt.stdout
-			return guestService(kind, rt).Config(c.Context, id, c.String("node"), values)
+			return guestService(kind, rt).Config(ctx, id, c.String("node"), values)
 		}},
 	}}
 }

@@ -6,7 +6,7 @@ import (
 
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
 	"github.com/lz-wang/pve-cli/v3/internal/ssh"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 // ExitCode is the process-level v3 error contract.

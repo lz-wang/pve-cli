@@ -1,9 +1,10 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -32,8 +33,8 @@ func lxcUnmountCommand(deps Dependencies) *cli.Command {
 	}
 }
 
-func runMountAction(deps Dependencies, mount bool) func(*cli.Context) error {
-	return func(c *cli.Context) error {
+func runMountAction(deps Dependencies, mount bool) func(context.Context, *cli.Command) error {
+	return func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 1); err != nil {
 			return err
 		}
@@ -41,7 +42,7 @@ func runMountAction(deps Dependencies, mount bool) func(*cli.Context) error {
 		if node == "" {
 			return fmt.Errorf("%w: --node is required for mount/unmount", pve.ErrInvalid)
 		}
-		id, err := resolveGuestID(c, "lxc", deps, c.Args().First())
+		id, err := resolveGuestID(ctx, c, "lxc", deps, c.Args().First())
 		if err != nil {
 			return err
 		}
@@ -55,9 +56,9 @@ func runMountAction(deps Dependencies, mount bool) func(*cli.Context) error {
 		service := pve.NewMountService(guestService("lxc", rt), rt.sshRunner, rt.sshNode)
 		var result output.LXCMountResult
 		if mount {
-			result, err = service.Mount(c.Context, id, node)
+			result, err = service.Mount(ctx, id, node)
 		} else {
-			result, err = service.Unmount(c.Context, id, node)
+			result, err = service.Unmount(ctx, id, node)
 		}
 		if writeErr := output.WriteLXCMountResult(rt.stdout, rt.format, result); writeErr != nil {
 			return writeErr

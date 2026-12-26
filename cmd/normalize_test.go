@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func testNormalize(t *testing.T, args []string) []string {
@@ -190,8 +190,8 @@ func TestNormalizeArgsDerivesValueFlagsFromCommandTree(t *testing.T) {
 	var walk func(path []*cli.Command, commands []*cli.Command)
 	walk = func(path []*cli.Command, commands []*cli.Command) {
 		for _, command := range commands {
-			if len(command.Subcommands) > 0 {
-				walk(append(path, command), command.Subcommands)
+			if len(command.Commands) > 0 {
+				walk(append(path, command), command.Commands)
 				continue
 			}
 			args := []string{"pve"}

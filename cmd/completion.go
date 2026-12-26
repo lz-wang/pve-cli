@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"io"
 	"sort"
 	"strings"
@@ -31,25 +31,25 @@ complete -c pve -f -a '(__pve_complete)'
 	}
 	for _, shell := range []string{"bash", "zsh", "fish"} {
 		script := scripts[shell]
-		command.Subcommands = append(command.Subcommands, &cli.Command{Name: shell, Usage: "Print " + shell + " completions", Action: func(c *cli.Context) error {
+		command.Commands = append(command.Commands, &cli.Command{Name: shell, Usage: "Print " + shell + " completions", Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
-			_, err := io.WriteString(c.App.Writer, script)
+			_, err := io.WriteString(c.Root().Writer, script)
 			return err
 		}})
 	}
 	return command
 }
 func newCompleteCommand(deps Dependencies) *cli.Command {
-	return &cli.Command{Name: "_complete", Hidden: true, SkipFlagParsing: true, Action: func(c *cli.Context) error {
+	return &cli.Command{Name: "_complete", Hidden: true, SkipFlagParsing: true, Action: func(ctx context.Context, c *cli.Command) error {
 		words := c.Args().Slice()
 		prefix := ""
 		if len(words) > 0 {
 			prefix = words[len(words)-1]
 			words = words[:len(words)-1]
 		}
-		commands := c.App.Commands
+		commands := c.Root().Commands
 		var command *cli.Command
 		previous := ""
 		node := ""
@@ -74,7 +74,7 @@ func newCompleteCommand(deps Dependencies) *cli.Command {
 			for _, candidate := range commands {
 				if candidate.Name == word {
 					command = candidate
-					commands = candidate.Subcommands
+					commands = candidate.Commands
 					break
 				}
 			}
@@ -95,7 +95,7 @@ func newCompleteCommand(deps Dependencies) *cli.Command {
 					candidates = append(candidates, item.Name)
 				}
 			}
-			flags := c.App.Flags
+			flags := c.Root().Flags
 			if command != nil {
 				flags = append(append([]cli.Flag{}, flags...), command.Flags...)
 			}
@@ -108,28 +108,27 @@ func newCompleteCommand(deps Dependencies) *cli.Command {
 			}
 			// Dynamic completion only calls read capabilities. All failures are silent.
 			if previous == "--node" || previous == "--storage" || (command != nil && strings.Contains(command.ArgsUsage, "VMID")) {
-				ctx, cancel := context.WithTimeout(c.Context, 750*time.Millisecond)
+				queryCtx, cancel := context.WithTimeout(ctx, 750*time.Millisecond)
 				defer cancel()
-				c.Context = ctx
 				rt, err := buildRuntime(c, Dependencies{BackendFactory: deps.BackendFactory, Stdin: deps.Stdin, Stdout: io.Discard, Stderr: io.Discard})
 				if err == nil {
 					switch previous {
 					case "--node":
-						rows, e := rt.backend.Nodes(c.Context)
+						rows, e := rt.backend.Nodes(queryCtx)
 						if e == nil {
 							for _, r := range rows {
 								candidates = append(candidates, r.Name)
 							}
 						}
 					case "--storage":
-						rows, e := pve.NewStorageService(rt.backend).List(c.Context, pve.StorageListOptions{Node: node})
+						rows, e := pve.NewStorageService(rt.backend).List(queryCtx, pve.StorageListOptions{Node: node})
 						if e == nil {
 							for _, r := range rows {
 								candidates = append(candidates, r.Storage)
 							}
 						}
 					default:
-						rows, e := pve.NewGuestAggregateService(rt.backend, nil, false).List(c.Context, pve.GuestListOptions{Node: node})
+						rows, e := pve.NewGuestAggregateService(rt.backend, nil, false).List(queryCtx, pve.GuestListOptions{Node: node})
 						if e == nil {
 							for _, r := range rows {
 								candidates = append(candidates, fmt.Sprint(r.VMID))
@@ -146,7 +145,7 @@ func newCompleteCommand(deps Dependencies) *cli.Command {
 				continue
 			}
 			last = candidate
-			if _, err := fmt.Fprintln(c.App.Writer, candidate); err != nil {
+			if _, err := fmt.Fprintln(c.Root().Writer, candidate); err != nil {
 				return err
 			}
 		}

@@ -7,7 +7,7 @@ import (
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func fileCommand(deps Dependencies, op, args string) *cli.Command {
@@ -17,11 +17,11 @@ func fileCommand(deps Dependencies, op, args string) *cli.Command {
 		&cli.BoolFlag{Name: "overwrite", Usage: "allow replacement"},
 		&cli.BoolFlag{Name: "yes", Usage: "skip replacement confirmation"},
 		&cli.DurationFlag{Name: "timeout", Usage: "transfer deadline"}),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if c.NArg() != 3 || !c.Bool("verify") || c.IsSet("timeout") && c.Duration("timeout") <= 0 {
 				return fmt.Errorf("%w: expected %s with verification enabled and positive timeout if set", pve.ErrInvalid, args)
 			}
-			id, e := resolveGuestID(c, "lxc", deps, c.Args().First())
+			id, e := resolveGuestID(ctx, c, "lxc", deps, c.Args().First())
 			if e != nil {
 				return e
 			}
@@ -41,7 +41,6 @@ func fileCommand(deps Dependencies, op, args string) *cli.Command {
 					return e
 				}
 			}
-			ctx := c.Context
 			if d := c.Duration("timeout"); d > 0 {
 				var cancel context.CancelFunc
 				ctx, cancel = context.WithTimeout(ctx, d)

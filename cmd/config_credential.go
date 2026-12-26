@@ -3,12 +3,12 @@ package cmd
 import (
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/config"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 	"io"
 	"strings"
 )
 
-func configCredentialSource(c *cli.Context, deps Dependencies) (string, error) {
+func configCredentialSource(c *cli.Command, deps Dependencies) (string, error) {
 	count := 0
 	for _, set := range []bool{c.String("token-secret-file") != "", c.String("token-secret-env") != "", c.Bool("token-secret-stdin")} {
 		if set {

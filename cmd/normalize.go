@@ -3,7 +3,7 @@ package cmd
 import (
 	"strings"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 // normalizeArgs lets users write resource IDs before flags, for example
@@ -13,7 +13,7 @@ import (
 // the single source of truth: which flags consume a value is derived from the
 // cli.Flag definitions along the resolved path instead of a hand-maintained
 // list.
-func normalizeArgs(app *cli.App, args []string) []string {
+func normalizeArgs(app *cli.Command, args []string) []string {
 	if len(args) < 3 {
 		return args
 	}
@@ -54,7 +54,7 @@ func normalizeArgs(app *cli.App, args []string) []string {
 		if token != "-" && strings.HasPrefix(token, "-") {
 			break
 		}
-		sub := findCommand(path[len(path)-1].Subcommands, token)
+		sub := findCommand(path[len(path)-1].Commands, token)
 		if sub == nil {
 			break
 		}

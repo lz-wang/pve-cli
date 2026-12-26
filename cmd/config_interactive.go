@@ -10,7 +10,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 	"golang.org/x/term"
 
 	"github.com/lz-wang/pve-cli/v3/internal/config"
@@ -21,7 +23,7 @@ func newConfigAddCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "add",
 		Usage: "Interactively add a profile",
-		Action: func(c *cli.Context) error {
+		Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -41,7 +43,7 @@ func newConfigAddCommand(deps Dependencies) *cli.Command {
 				return errors.New("config add requires a terminal; use pve config set NAME --endpoint URL --token-id USER@REALM!TOKEN --token-secret-env PVE_TOKEN_SECRET for noninteractive setup (with the same --config path)")
 			}
 			if err := prompt.addProfile(c, path, cfg, missing, true); errors.Is(err, io.EOF) {
-				_, err = fmt.Fprintln(c.App.ErrWriter, "\nProfile addition cancelled; no config file was changed.")
+				_, err = fmt.Fprintln(c.Root().ErrWriter, "\nProfile addition cancelled; no config file was changed.")
 				return err
 			} else {
 				return err
@@ -50,28 +52,28 @@ func newConfigAddCommand(deps Dependencies) *cli.Command {
 	}
 }
 
-func guideConfigInit(c *cli.Context, deps Dependencies) error {
+func guideConfigInit(c *cli.Command, deps Dependencies) error {
 	path, err := configInteractivePath(c)
 	if err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintf(c.App.ErrWriter, "No config file found at %s.\n", path); err != nil {
+	if _, err := fmt.Fprintf(c.Root().ErrWriter, "No config file found at %s.\n", path); err != nil {
 		return err
 	}
 	prompt, interactive := newConfigPrompter(c, deps)
 	if !interactive {
-		_, err := fmt.Fprintln(c.App.ErrWriter, "Run pve config add in a terminal for guided setup, or use pve config set NAME --endpoint URL --token-id USER@REALM!TOKEN --token-secret-env PVE_TOKEN_SECRET (with the same --config path).")
+		_, err := fmt.Fprintln(c.Root().ErrWriter, "Run pve config add in a terminal for guided setup, or use pve config set NAME --endpoint URL --token-id USER@REALM!TOKEN --token-secret-env PVE_TOKEN_SECRET (with the same --config path).")
 		return err
 	}
 	if err := prompt.initialize(c, path); errors.Is(err, io.EOF) {
-		_, err = fmt.Fprintln(c.App.ErrWriter, "\nInitialization cancelled; no config file was created.")
+		_, err = fmt.Fprintln(c.Root().ErrWriter, "\nInitialization cancelled; no config file was created.")
 		return err
 	} else {
 		return err
 	}
 }
 
-func configInteractivePath(c *cli.Context) (string, error) {
+func configInteractivePath(c *cli.Command) (string, error) {
 	path, err := config.ExpandPath(c.String("config"))
 	if err != nil {
 		return "", err
@@ -83,9 +85,9 @@ func configInteractivePath(c *cli.Context) (string, error) {
 	return path, nil
 }
 
-func newConfigPrompter(c *cli.Context, deps Dependencies) (configPrompter, bool) {
+func newConfigPrompter(c *cli.Command, deps Dependencies) (configPrompter, bool) {
 	input := deps.withDefaults().Stdin
-	prompt := configPrompter{reader: bufio.NewReader(input), out: c.App.ErrWriter}
+	prompt := configPrompter{reader: bufio.NewReader(input), out: c.Root().ErrWriter}
 	if file, isFile := input.(*os.File); isFile {
 		if !term.IsTerminal(int(file.Fd())) {
 			return prompt, false
@@ -101,7 +103,7 @@ type configPrompter struct {
 	terminal *os.File
 }
 
-func (p *configPrompter) initialize(c *cli.Context, path string) error {
+func (p *configPrompter) initialize(c *cli.Command, path string) error {
 	answer, err := p.ask("Initialize a config file now? (yes/no)", "yes", false, validateConfigYesNo)
 	if err != nil {
 		return err
@@ -113,7 +115,7 @@ func (p *configPrompter) initialize(c *cli.Context, path string) error {
 	return p.addProfile(c, path, config.Empty(), true, false)
 }
 
-func (p *configPrompter) addProfile(c *cli.Context, path string, cfg *config.Config, missing, askCurrent bool) error {
+func (p *configPrompter) addProfile(c *cli.Command, path string, cfg *config.Config, missing, askCurrent bool) error {
 	nameDefault := c.String("profile")
 	if nameDefault == "" {
 		nameDefault = "home"

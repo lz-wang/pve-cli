@@ -1,6 +1,10 @@
 package cmd
 
-import "github.com/urfave/cli/v2"
+import (
+	"context"
+
+	"github.com/urfave/cli/v3"
+)
 
 func guestDeleteCommand(kind string, deps Dependencies) *cli.Command {
 	return &cli.Command{
@@ -13,11 +17,11 @@ func guestDeleteCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.BoolFlag{Name: "wait", Usage: "wait for async task completion"},
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 		}...),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -27,7 +31,7 @@ func guestDeleteCommand(kind string, deps Dependencies) *cli.Command {
 			}
 			svc := guestService(kind, rt)
 			if !c.Bool("yes") {
-				row, err := svc.Get(c.Context, vmid, c.String("node"))
+				row, err := svc.Get(ctx, vmid, c.String("node"))
 				if err != nil {
 					return err
 				}
@@ -35,7 +39,7 @@ func guestDeleteCommand(kind string, deps Dependencies) *cli.Command {
 					return err
 				}
 			}
-			return svc.Delete(c.Context, vmid, c.String("node"))
+			return svc.Delete(ctx, vmid, c.String("node"))
 		},
 	}
 }

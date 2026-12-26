@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
@@ -57,7 +57,7 @@ type runtime struct {
 	sshConfigured bool
 }
 
-func NewApp(version string) *cli.App {
+func NewApp(version string) *cli.Command {
 	return NewAppWithDependencies(version, Dependencies{})
 }
 
@@ -78,20 +78,22 @@ func RunWithBuildInfoAndDependencies(args []string, info BuildInfo, deps Depende
 	app := NewAppWithBuildInfoAndDependencies(info, deps)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	return app.RunContext(ctx, normalizeArgs(app, args))
+	return app.Run(ctx, normalizeArgs(app, args))
 }
 
-func NewAppWithDependencies(version string, deps Dependencies) *cli.App {
+func NewAppWithDependencies(version string, deps Dependencies) *cli.Command {
 	return NewAppWithBuildInfoAndDependencies(BuildInfo{Version: version}.withDefaults(), deps)
 }
 
-func NewAppWithBuildInfoAndDependencies(info BuildInfo, deps Dependencies) *cli.App {
+func NewAppWithBuildInfoAndDependencies(info BuildInfo, deps Dependencies) *cli.Command {
 	info = info.withDefaults()
 	deps = deps.withDefaults()
 
-	app := &cli.App{
-		ExitErrHandler:         func(*cli.Context, error) {},
-		OnUsageError:           func(c *cli.Context, err error, _ bool) error { return fmt.Errorf("%w: %v", pve.ErrInvalid, err) },
+	app := &cli.Command{
+		ExitErrHandler: func(context.Context, *cli.Command, error) {},
+		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
+			return fmt.Errorf("%w: %v", pve.ErrInvalid, err)
+		},
 		Name:                   "pve",
 		Usage:                  "Personal HomeLab Proxmox VE CLI",
 		Version:                info.Version,
@@ -145,7 +147,7 @@ func NewAppWithBuildInfoAndDependencies(info BuildInfo, deps Dependencies) *cli.
 			newCompleteCommand(deps),
 		},
 	}
-	enableProfileQueries(app.Commands, "")
+	enableProfileQueries(app.Commands, "", func() *cli.Command { return NewAppWithBuildInfoAndDependencies(info, deps) })
 	var configure func([]*cli.Command)
 	configure = func(commands []*cli.Command) {
 		for _, command := range commands {
@@ -153,19 +155,19 @@ func NewAppWithBuildInfoAndDependencies(info BuildInfo, deps Dependencies) *cli.
 			// Commands that keep a direct action while also exposing
 			// subcommands (lxc migrate) keep theirs; everything else with
 			// subcommands shows help.
-			if len(command.Subcommands) > 0 && command.Action == nil {
-				command.Action = func(c *cli.Context) error {
+			if len(command.Commands) > 0 && command.Action == nil {
+				command.Action = func(_ context.Context, c *cli.Command) error {
 					if c.NArg() > 0 {
 						return fmt.Errorf("%w: unknown command %s", pve.ErrInvalid, c.Args().First())
 					}
 					return cli.ShowSubcommandHelp(c)
 				}
 			}
-			configure(command.Subcommands)
+			configure(command.Commands)
 		}
 	}
 	configure(app.Commands)
-	app.Action = func(c *cli.Context) error {
+	app.Action = func(_ context.Context, c *cli.Command) error {
 		if c.NArg() > 0 {
 			return fmt.Errorf("%w: unknown command %s", pve.ErrInvalid, c.Args().First())
 		}
@@ -229,7 +231,7 @@ func (d Dependencies) withDefaults() Dependencies {
 	return d
 }
 
-func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
+func buildRuntime(c *cli.Command, deps Dependencies) (*runtime, error) {
 	deps = deps.withDefaults()
 
 	cfg, err := config.Load(c.String("config"))
@@ -255,7 +257,7 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 	}
 
 	verbose := boolFlag(c, "verbose")
-	logger := slog.New(slog.NewTextHandler(c.App.ErrWriter, &slog.HandlerOptions{
+	logger := slog.New(slog.NewTextHandler(c.Root().ErrWriter, &slog.HandlerOptions{
 		Level: slog.LevelDebug,
 	}))
 
@@ -273,7 +275,7 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 	}
 	waitTimeout := durationFlag(c, "wait-timeout")
 	if waitTimeout <= 0 {
-		waitTimeout = defaultWaitTimeout(c.Command.Name)
+		waitTimeout = defaultWaitTimeout(c.Name)
 	}
 
 	runtimeOut := &runtime{profileName: profileName,
@@ -282,15 +284,15 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 		tasks: pve.TaskRunner{
 			Wait:         boolFlag(c, "wait"),
 			WaitTimeout:  waitTimeout,
-			ErrWriter:    c.App.ErrWriter,
+			ErrWriter:    c.Root().ErrWriter,
 			ResultWriter: taskResultWriter(c),
 			Format:       format,
-			Resource:     c.Command.Name,
+			Resource:     c.Name,
 		},
 		logger:  logger,
 		verbose: verbose,
-		stdout:  c.App.Writer,
-		stderr:  c.App.ErrWriter,
+		stdout:  c.Root().Writer,
+		stderr:  c.Root().ErrWriter,
 	}
 	if profileCfg.SSH != nil {
 		runtimeOut.sshRunner = deps.SSHRunnerFactory(*profileCfg.SSH)
@@ -300,7 +302,7 @@ func buildRuntime(c *cli.Context, deps Dependencies) (*runtime, error) {
 	return runtimeOut, nil
 }
 
-func resolveAPIRequestTimeout(c *cli.Context, profile config.Profile) (time.Duration, error) {
+func resolveAPIRequestTimeout(c *cli.Command, profile config.Profile) (time.Duration, error) {
 	if flagIsSet(c, "api-timeout") && durationFlag(c, "api-timeout") <= 0 {
 		return 0, fmt.Errorf("%w: api-timeout must be positive", pve.ErrInvalid)
 	}
@@ -320,7 +322,7 @@ func resolveAPIRequestTimeout(c *cli.Context, profile config.Profile) (time.Dura
 	return 30 * time.Second, nil
 }
 
-func resolveOutputFormat(c *cli.Context, profile config.Profile) (string, error) {
+func resolveOutputFormat(c *cli.Command, profile config.Profile) (string, error) {
 	format := stringFlag(c, "output")
 	if format == "" {
 		format = profile.DefaultOutput
@@ -332,36 +334,36 @@ func resolveOutputFormat(c *cli.Context, profile config.Profile) (string, error)
 	return format, nil
 }
 
-func stringFlag(c *cli.Context, name string) string {
-	for _, ctx := range c.Lineage() {
-		if ctx.IsSet(name) {
-			return ctx.String(name)
+func stringFlag(c *cli.Command, name string) string {
+	for _, cmd := range c.Lineage() {
+		if cmd.IsSet(name) {
+			return cmd.String(name)
 		}
 	}
 	return c.String(name)
 }
 
-func boolFlag(c *cli.Context, name string) bool {
-	for _, ctx := range c.Lineage() {
-		if ctx.IsSet(name) {
-			return ctx.Bool(name)
+func boolFlag(c *cli.Command, name string) bool {
+	for _, cmd := range c.Lineage() {
+		if cmd.IsSet(name) {
+			return cmd.Bool(name)
 		}
 	}
 	return c.Bool(name)
 }
 
-func durationFlag(c *cli.Context, name string) time.Duration {
-	for _, ctx := range c.Lineage() {
-		if ctx.IsSet(name) {
-			return ctx.Duration(name)
+func durationFlag(c *cli.Command, name string) time.Duration {
+	for _, cmd := range c.Lineage() {
+		if cmd.IsSet(name) {
+			return cmd.Duration(name)
 		}
 	}
 	return c.Duration(name)
 }
 
-func flagIsSet(c *cli.Context, name string) bool {
-	for _, ctx := range c.Lineage() {
-		if ctx.IsSet(name) {
+func flagIsSet(c *cli.Command, name string) bool {
+	for _, cmd := range c.Lineage() {
+		if cmd.IsSet(name) {
 			return true
 		}
 	}
@@ -386,12 +388,12 @@ func commonControlFlags() []cli.Flag {
 	}...)
 }
 
-func taskResultWriter(c *cli.Context) io.Writer {
-	switch c.Command.Name {
+func taskResultWriter(c *cli.Command) io.Writer {
+	switch c.Name {
 	case "clone", "backup", "restore", "exec", "regenerate", "set":
 		return nil
 	}
-	return c.App.Writer
+	return c.Root().Writer
 }
 
 func defaultWaitTimeout(action string) time.Duration {

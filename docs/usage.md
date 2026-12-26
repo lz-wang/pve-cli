@@ -737,11 +737,11 @@ Place global flags before the resource command. `--help` is available on every c
 
 | Flag | Description and default |
 |---|---|
-| `--config` | --config value config file path (default: "~/.config/pve/config.yaml") |
-| `--profile` | --profile value profile name |
-| `--api-timeout` | --api-timeout value PVE API request timeout (default: 0s) |
-| `--insecure` | --insecure skip TLS certificate verification (default: false) |
-| `--verbose` | --verbose enable verbose logging (default: false) |
+| `--config` | --config string config file path (default: "~/.config/pve/config.yaml") |
+| `--profile` | --profile string profile name |
+| `--api-timeout` | --api-timeout duration PVE API request timeout (default: 0s) |
+| `--insecure` | --insecure skip TLS certificate verification |
+| `--verbose` | --verbose enable verbose logging |
 
 ## Command reference
 
@@ -757,10 +757,10 @@ pve status
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve check`
 
@@ -772,18 +772,18 @@ pve check
 
 | Flag | Description and default |
 |---|---|
-| `--cpu-warn` | --cpu-warn value CPU warn percent (default: 85) |
-| `--memory-warn` | --memory-warn value memory warn percent (default: 90) |
-| `--node` | --node value limit checks to one PVE node |
-| `--storage-warn` | --storage-warn value storage usage warn threshold in percent (default: 85) |
-| `--storage-fail` | --storage-fail value storage usage fail threshold in percent (default: 95) |
-| `--backup-tag` | --backup-tag value check backup coverage for guests with this tag |
-| `--backup-max-age` | --backup-max-age value maximum accepted backup age for tagged guests, for example 36h (default: 0s) |
-| `--strict` | --strict treat warnings as failures for the exit code (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--cpu-warn` | --cpu-warn int CPU warn percent (default: 85) |
+| `--memory-warn` | --memory-warn int memory warn percent (default: 90) |
+| `--node` | --node string limit checks to one PVE node |
+| `--storage-warn` | --storage-warn int storage usage warn threshold in percent (default: 85) |
+| `--storage-fail` | --storage-fail int storage usage fail threshold in percent (default: 95) |
+| `--backup-tag` | --backup-tag string check backup coverage for guests with this tag |
+| `--backup-max-age` | --backup-max-age duration maximum accepted backup age for tagged guests, for example 36h (default: 0s) |
+| `--strict` | --strict treat warnings as failures for the exit code |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve guest ls`
 
@@ -795,18 +795,18 @@ pve guest ls
 
 | Flag | Description and default |
 |---|---|
-| `--name` | --name value name substring |
-| `--sort` | --sort value vmid,name,node,status,memory,cpu (default: "vmid") |
-| `--desc` | --desc (default: false) |
-| `--node` | --node value PVE node name |
-| `--type` | --type value guest type: all,vm,lxc (default: "all") |
-| `--status` | --status value guest status filter, for example running or stopped |
-| `--tag` | --tag value [ --tag value ] filter guests by tag, repeatable |
-| `--tag-match` | --tag-match value tag match mode: all,any (default: "all") |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--name` | --name string name substring |
+| `--sort` | --sort string vmid,name,node,status,memory,cpu (default: "vmid") |
+| `--desc` | --desc |
+| `--node` | --node string PVE node name |
+| `--type` | --type string guest type: all,vm,lxc (default: "all") |
+| `--status` | --status string guest status filter, for example running or stopped |
+| `--tag` | --tag string [ --tag string ] filter guests by tag, repeatable |
+| `--tag-match` | --tag-match string tag match mode: all,any (default: "all") |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve guest get`
 
@@ -818,10 +818,10 @@ pve guest get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--name` | --name value exact name, including numeric names |
-| `--node` | --node value PVE node name |
-| `--type` | --type value guest type: auto,vm,lxc (default: "auto") |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--name` | --name string exact name, including numeric names |
+| `--node` | --node string PVE node name |
+| `--type` | --type string guest type: auto,vm,lxc (default: "auto") |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve guest start`
 
@@ -833,18 +833,18 @@ pve guest start
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value limit to one PVE node |
-| `--type` | --type value guest type: all,vm,lxc (default: "all") |
-| `--status` | --status value guest status filter, for example running or stopped |
-| `--tag` | --tag value [ --tag value ] filter guests by tag, repeatable |
-| `--tag-match` | --tag-match value tag match mode: all,any (default: "all") |
-| `--max-targets` | --max-targets value maximum selected guests (default: 20) |
-| `--jobs` | --jobs value number of guests to operate on concurrently (default: 2) |
-| `--dry-run` | --dry-run show the guests that would be affected and exit (default: false) |
-| `--yes` | --yes skip local bulk confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string limit to one PVE node |
+| `--type` | --type string guest type: all,vm,lxc (default: "all") |
+| `--status` | --status string guest status filter, for example running or stopped |
+| `--tag` | --tag string [ --tag string ] filter guests by tag, repeatable |
+| `--tag-match` | --tag-match string tag match mode: all,any (default: "all") |
+| `--max-targets` | --max-targets int maximum selected guests (default: 20) |
+| `--jobs` | --jobs int number of guests to operate on concurrently (default: 2) |
+| `--dry-run` | --dry-run show the guests that would be affected and exit |
+| `--yes` | --yes skip local bulk confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve guest shutdown`
 
@@ -856,18 +856,18 @@ pve guest shutdown
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value limit to one PVE node |
-| `--type` | --type value guest type: all,vm,lxc (default: "all") |
-| `--status` | --status value guest status filter, for example running or stopped |
-| `--tag` | --tag value [ --tag value ] filter guests by tag, repeatable |
-| `--tag-match` | --tag-match value tag match mode: all,any (default: "all") |
-| `--max-targets` | --max-targets value maximum selected guests (default: 20) |
-| `--jobs` | --jobs value number of guests to operate on concurrently (default: 2) |
-| `--dry-run` | --dry-run show the guests that would be affected and exit (default: false) |
-| `--yes` | --yes skip local bulk confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string limit to one PVE node |
+| `--type` | --type string guest type: all,vm,lxc (default: "all") |
+| `--status` | --status string guest status filter, for example running or stopped |
+| `--tag` | --tag string [ --tag string ] filter guests by tag, repeatable |
+| `--tag-match` | --tag-match string tag match mode: all,any (default: "all") |
+| `--max-targets` | --max-targets int maximum selected guests (default: 20) |
+| `--jobs` | --jobs int number of guests to operate on concurrently (default: 2) |
+| `--dry-run` | --dry-run show the guests that would be affected and exit |
+| `--yes` | --yes skip local bulk confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve guest reboot`
 
@@ -879,18 +879,18 @@ pve guest reboot
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value limit to one PVE node |
-| `--type` | --type value guest type: all,vm,lxc (default: "all") |
-| `--status` | --status value guest status filter, for example running or stopped |
-| `--tag` | --tag value [ --tag value ] filter guests by tag, repeatable |
-| `--tag-match` | --tag-match value tag match mode: all,any (default: "all") |
-| `--max-targets` | --max-targets value maximum selected guests (default: 20) |
-| `--jobs` | --jobs value number of guests to operate on concurrently (default: 2) |
-| `--dry-run` | --dry-run show the guests that would be affected and exit (default: false) |
-| `--yes` | --yes skip local bulk confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string limit to one PVE node |
+| `--type` | --type string guest type: all,vm,lxc (default: "all") |
+| `--status` | --status string guest status filter, for example running or stopped |
+| `--tag` | --tag string [ --tag string ] filter guests by tag, repeatable |
+| `--tag-match` | --tag-match string tag match mode: all,any (default: "all") |
+| `--max-targets` | --max-targets int maximum selected guests (default: 20) |
+| `--jobs` | --jobs int number of guests to operate on concurrently (default: 2) |
+| `--dry-run` | --dry-run show the guests that would be affected and exit |
+| `--yes` | --yes skip local bulk confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve guest stop`
 
@@ -902,18 +902,18 @@ pve guest stop
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value limit to one PVE node |
-| `--type` | --type value guest type: all,vm,lxc (default: "all") |
-| `--status` | --status value guest status filter, for example running or stopped |
-| `--tag` | --tag value [ --tag value ] filter guests by tag, repeatable |
-| `--tag-match` | --tag-match value tag match mode: all,any (default: "all") |
-| `--max-targets` | --max-targets value maximum selected guests (default: 20) |
-| `--jobs` | --jobs value number of guests to operate on concurrently (default: 2) |
-| `--dry-run` | --dry-run show the guests that would be affected and exit (default: false) |
-| `--yes` | --yes skip local bulk confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string limit to one PVE node |
+| `--type` | --type string guest type: all,vm,lxc (default: "all") |
+| `--status` | --status string guest status filter, for example running or stopped |
+| `--tag` | --tag string [ --tag string ] filter guests by tag, repeatable |
+| `--tag-match` | --tag-match string tag match mode: all,any (default: "all") |
+| `--max-targets` | --max-targets int maximum selected guests (default: 20) |
+| `--jobs` | --jobs int number of guests to operate on concurrently (default: 2) |
+| `--dry-run` | --dry-run show the guests that would be affected and exit |
+| `--yes` | --yes skip local bulk confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve vm ls`
 
@@ -925,12 +925,12 @@ pve vm ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--name` | --name value case-insensitive name substring |
-| `--status` | --status value guest status |
-| `--sort` | --sort value vmid,name,node,status,memory,cpu (default: "vmid") |
-| `--desc` | --desc sort descending; missing metrics remain last (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--name` | --name string case-insensitive name substring |
+| `--status` | --status string guest status |
+| `--sort` | --sort string vmid,name,node,status,memory,cpu (default: "vmid") |
+| `--desc` | --desc sort descending; missing metrics remain last |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve vm get`
 
@@ -942,9 +942,9 @@ pve vm get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm start`
 
@@ -956,11 +956,11 @@ pve vm start VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm shutdown`
 
@@ -972,11 +972,11 @@ pve vm shutdown VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm reboot`
 
@@ -988,11 +988,11 @@ pve vm reboot VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm stop`
 
@@ -1004,11 +1004,11 @@ pve vm stop VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm agent ping`
 
@@ -1020,8 +1020,8 @@ pve vm agent ping VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm agent network`
 
@@ -1033,9 +1033,9 @@ pve vm agent network VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm agent exec`
 
@@ -1047,10 +1047,10 @@ pve vm agent exec VMID -- COMMAND [ARG...]
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--input` | --input value stdin data passed to the command |
-| `--timeout` | --timeout value how long to wait for the command to exit (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--input` | --input string stdin data passed to the command |
+| `--timeout` | --timeout duration how long to wait for the command to exit (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve vm create`
 
@@ -1062,18 +1062,18 @@ pve vm create VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value |
-| `--storage` | --storage value **Required.** |
-| `--disk-size` | --disk-size value (default: "32G") |
-| `--memory` | --memory value (default: 1024) |
-| `--cores` | --cores value (default: 1) |
-| `--bridge` | --bridge value (default: "vmbr0") |
-| `--iso` | --iso value |
-| `--onboot` | --onboot (default: false) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string |
+| `--storage` | --storage string **Required.** |
+| `--disk-size` | --disk-size string (default: "32G") |
+| `--memory` | --memory int (default: 1024) |
+| `--cores` | --cores int (default: 1) |
+| `--bridge` | --bridge string (default: "vmbr0") |
+| `--iso` | --iso string |
+| `--onboot` | --onboot |
 
 ### `pve vm disk ls`
 
@@ -1085,9 +1085,9 @@ pve vm disk ls VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm disk add`
 
@@ -1099,14 +1099,14 @@ pve vm disk add VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--slot` | --slot value **Required.** |
-| `--storage` | --storage value **Required.** |
-| `--size` | --size value **Required.** |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--slot` | --slot string **Required.** |
+| `--storage` | --storage string **Required.** |
+| `--size` | --size string **Required.** |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm disk remove`
 
@@ -1118,9 +1118,9 @@ pve vm disk remove VMID SLOT
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--yes` | --yes skip local confirmation (default: false) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--yes` | --yes skip local confirmation |
 
 ### `pve vm disk delete`
 
@@ -1132,9 +1132,9 @@ pve vm disk delete VMID SLOT
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--yes` | --yes skip local confirmation (default: false) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--yes` | --yes skip local confirmation |
 
 ### `pve vm config get`
 
@@ -1146,9 +1146,9 @@ pve vm config get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm config set`
 
@@ -1160,12 +1160,12 @@ pve vm config set VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--set` | --set value [ --set value ] repeatable key=value |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--set` | --set string [ --set string ] repeatable key=value |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm cloud-init get`
 
@@ -1177,9 +1177,9 @@ pve vm cloud-init get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm cloud-init set`
 
@@ -1191,20 +1191,20 @@ pve vm cloud-init set VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--user` | --user value cloud-init user (ciuser) |
-| `--password-env` | --password-env value environment variable holding the cloud-init password; never pass passwords as flags |
-| `--ssh-key-file` | --ssh-key-file value file with public SSH keys (sshkeys) |
-| `--nameserver` | --nameserver value DNS server (nameserver) |
-| `--searchdomain` | --searchdomain value DNS search domain (searchdomain) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--ipconfig0` | --ipconfig0 value ipconfig0 value, for example ip=dhcp |
-| `--ipconfig1` | --ipconfig1 value ipconfig1 value |
-| `--ipconfig2` | --ipconfig2 value ipconfig2 value |
-| `--ipconfig3` | --ipconfig3 value ipconfig3 value |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--user` | --user string cloud-init user (ciuser) |
+| `--password-env` | --password-env string environment variable holding the cloud-init password; never pass passwords as flags |
+| `--ssh-key-file` | --ssh-key-file string file with public SSH keys (sshkeys) |
+| `--nameserver` | --nameserver string DNS server (nameserver) |
+| `--searchdomain` | --searchdomain string DNS search domain (searchdomain) |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--ipconfig0` | --ipconfig0 string ipconfig0 value, for example ip=dhcp |
+| `--ipconfig1` | --ipconfig1 string ipconfig1 value |
+| `--ipconfig2` | --ipconfig2 string ipconfig2 value |
+| `--ipconfig3` | --ipconfig3 string ipconfig3 value |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm cloud-init regenerate`
 
@@ -1216,9 +1216,9 @@ pve vm cloud-init regenerate VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm resize`
 
@@ -1230,13 +1230,13 @@ pve vm resize VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--disk` | --disk value disk identifier **Required.** |
-| `--size` | --size value new size or increment, for example +20G **Required.** |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--disk` | --disk string disk identifier **Required.** |
+| `--size` | --size string new size or increment, for example +20G **Required.** |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm migrate`
 
@@ -1248,13 +1248,13 @@ pve vm migrate VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value source PVE node name |
-| `--target` | --target value target PVE node name |
-| `--online` | --online request online migration (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string source PVE node name |
+| `--target` | --target string target PVE node name |
+| `--online` | --online request online migration |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm clone`
 
@@ -1266,19 +1266,19 @@ pve vm clone SOURCE_VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value source PVE node name |
-| `--newid` | --newid value new VMID/CTID; omitted means automatic NextID (default: 0) |
-| `--target` | --target value target PVE node name **Required.** |
-| `--storage` | --storage value target storage |
-| `--full` | --full perform a full clone (default: false) |
-| `--pool` | --pool value target resource pool |
-| `--snapname` | --snapname value snapshot name to clone from |
-| `--description` | --description value description for the cloned guest |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value name for the cloned VM **Required.** |
-| `--format` | --format value target disk format |
+| `--node` | --node string source PVE node name |
+| `--newid` | --newid int new VMID/CTID; omitted means automatic NextID (default: 0) |
+| `--target` | --target string target PVE node name **Required.** |
+| `--storage` | --storage string target storage |
+| `--full` | --full perform a full clone |
+| `--pool` | --pool string target resource pool |
+| `--snapname` | --snapname string snapshot name to clone from |
+| `--description` | --description string description for the cloned guest |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string name for the cloned VM **Required.** |
+| `--format` | --format string target disk format |
 
 ### `pve vm snapshot ls`
 
@@ -1290,9 +1290,9 @@ pve vm snapshot ls VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm snapshot create`
 
@@ -1304,10 +1304,10 @@ pve vm snapshot create VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve vm snapshot delete`
 
@@ -1319,12 +1319,12 @@ pve vm snapshot delete VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--dry-run` | --dry-run preview with zero mutation requests (default: false) |
-| `--yes` | --yes skip local snapshot delete confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--dry-run` | --dry-run preview with zero mutation requests |
+| `--yes` | --yes skip local snapshot delete confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve vm snapshot rollback`
 
@@ -1336,12 +1336,12 @@ pve vm snapshot rollback VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--dry-run` | --dry-run preview with zero mutation requests (default: false) |
-| `--yes` | --yes skip local rollback confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--dry-run` | --dry-run preview with zero mutation requests |
+| `--yes` | --yes skip local rollback confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve vm backup`
 
@@ -1353,18 +1353,18 @@ pve vm backup VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--storage` | --storage value backup storage name **Required.** |
-| `--mode` | --mode value backup mode: snapshot,suspend,stop (default: "snapshot") |
-| `--compress` | --compress value compression: zstd,lzo,gzip,none (default: "zstd") |
-| `--notes-template` | --notes-template value backup notes template |
-| `--bwlimit` | --bwlimit value bandwidth limit in KiB/s (default: 0) |
-| `--protected` | --protected protect the backup from pruning (default: false) |
-| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--storage` | --storage string backup storage name **Required.** |
+| `--mode` | --mode string backup mode: snapshot,suspend,stop (default: "snapshot") |
+| `--compress` | --compress string compression: zstd,lzo,gzip,none (default: "zstd") |
+| `--notes-template` | --notes-template string backup notes template |
+| `--bwlimit` | --bwlimit uint bandwidth limit in KiB/s (default: 0) |
+| `--protected` | --protected protect the backup from pruning |
+| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve vm restore`
 
@@ -1376,13 +1376,13 @@ pve vm restore ARCHIVE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value target PVE node name **Required.** |
-| `--vmid` | --vmid value new VMID/CTID; it must not exist yet (default: 0) **Required.** |
-| `--storage` | --storage value target storage for guest disks |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] repeatable source=target bridge rewrite applied after the restore (--wait) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string target PVE node name **Required.** |
+| `--vmid` | --vmid int new VMID/CTID; it must not exist yet **Required.** |
+| `--storage` | --storage string target storage for guest disks |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] repeatable source=target bridge rewrite applied after the restore (--wait) |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve vm delete`
 
@@ -1394,12 +1394,12 @@ pve vm delete VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--yes` | --yes skip local delete confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--yes` | --yes skip local delete confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc ls`
 
@@ -1411,12 +1411,12 @@ pve lxc ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--name` | --name value case-insensitive name substring |
-| `--status` | --status value guest status |
-| `--sort` | --sort value vmid,name,node,status,memory,cpu (default: "vmid") |
-| `--desc` | --desc sort descending; missing metrics remain last (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--name` | --name string case-insensitive name substring |
+| `--status` | --status string guest status |
+| `--sort` | --sort string vmid,name,node,status,memory,cpu (default: "vmid") |
+| `--desc` | --desc sort descending; missing metrics remain last |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve lxc get`
 
@@ -1428,9 +1428,9 @@ pve lxc get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc start`
 
@@ -1442,11 +1442,11 @@ pve lxc start VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc shutdown`
 
@@ -1458,11 +1458,11 @@ pve lxc shutdown VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc reboot`
 
@@ -1474,11 +1474,11 @@ pve lxc reboot VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc stop`
 
@@ -1490,11 +1490,11 @@ pve lxc stop VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc template download`
 
@@ -1506,11 +1506,11 @@ pve lxc template download NAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--storage` | --storage value **Required.** |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--storage` | --storage string **Required.** |
 
 ### `pve lxc template ls`
 
@@ -1522,12 +1522,12 @@ pve lxc template ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node **Required.** |
-| `--storage` | --storage value storage for downloaded templates |
-| `--available` | --available query downloadable index (default: false) |
-| `--section` | --section value (default: "system") |
-| `--name` | --name value name substring |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node **Required.** |
+| `--storage` | --storage string storage for downloaded templates |
+| `--available` | --available query downloadable index |
+| `--section` | --section string (default: "system") |
+| `--name` | --name string name substring |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve lxc create`
 
@@ -1539,20 +1539,20 @@ pve lxc create CTID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--template` | --template value **Required.** |
-| `--rootfs` | --rootfs value **Required.** |
-| `--hostname` | --hostname value |
-| `--memory` | --memory value (default: 1024) |
-| `--cores` | --cores value (default: 1) |
-| `--swap` | --swap value (default: 512) |
-| `--net0` | --net0 value |
-| `--unprivileged` | --unprivileged (default: true) |
-| `--ssh-key-file` | --ssh-key-file value |
-| `--password-env` | --password-env value |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--template` | --template string **Required.** |
+| `--rootfs` | --rootfs string **Required.** |
+| `--hostname` | --hostname string |
+| `--memory` | --memory int (default: 1024) |
+| `--cores` | --cores int (default: 1) |
+| `--swap` | --swap int (default: 512) |
+| `--net0` | --net0 string |
+| `--unprivileged` | --unprivileged |
+| `--ssh-key-file` | --ssh-key-file string |
+| `--password-env` | --password-env string |
 
 ### `pve lxc net set`
 
@@ -1564,18 +1564,18 @@ pve lxc net set VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--device` | --device value network device slot (net0, net1, ...) **Required.** |
-| `--bridge` | --bridge value set bridge= attribute after verifying it exists on the node |
-| `--iface` | --iface value set name= attribute (interface name inside the container) |
-| `--ip` | --ip value set ip= attribute (dhcp or CIDR) |
-| `--gw` | --gw value set gw= attribute (gateway address) |
-| `--tag` | --tag value set tag= attribute (VLAN tag) |
-| `--rate` | --rate value set rate= attribute (MB/s limit) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--device` | --device string network device slot (net0, net1, ...) **Required.** |
+| `--bridge` | --bridge string set bridge= attribute after verifying it exists on the node |
+| `--iface` | --iface string set name= attribute (interface name inside the container) |
+| `--ip` | --ip string set ip= attribute (dhcp or CIDR) |
+| `--gw` | --gw string set gw= attribute (gateway address) |
+| `--tag` | --tag string set tag= attribute (VLAN tag) |
+| `--rate` | --rate string set rate= attribute (MB/s limit) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc exec`
 
@@ -1587,10 +1587,10 @@ pve lxc exec VMID -- COMMAND [ARGS...]
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--stdin` | --stdin forward standard input to the container command (default: false) |
-| `--timeout` | --timeout value terminate the command after this duration (default: 0s) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--stdin` | --stdin forward standard input to the container command |
+| `--timeout` | --timeout duration terminate the command after this duration (default: 0s) |
 
 ### `pve lxc push`
 
@@ -1602,13 +1602,13 @@ pve lxc push VMID LOCAL REMOTE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--verify` | --verify verify file integrity (default: true) |
-| `--sha256` | --sha256 value expected SHA-256 |
-| `--overwrite` | --overwrite allow replacement (default: false) |
-| `--yes` | --yes skip replacement confirmation (default: false) |
-| `--timeout` | --timeout value transfer deadline (default: 0s) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--verify` | --verify verify file integrity |
+| `--sha256` | --sha256 string expected SHA-256 |
+| `--overwrite` | --overwrite allow replacement |
+| `--yes` | --yes skip replacement confirmation |
+| `--timeout` | --timeout duration transfer deadline (default: 0s) |
 
 ### `pve lxc pull`
 
@@ -1620,13 +1620,13 @@ pve lxc pull VMID REMOTE LOCAL
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--verify` | --verify verify file integrity (default: true) |
-| `--sha256` | --sha256 value expected SHA-256 |
-| `--overwrite` | --overwrite allow replacement (default: false) |
-| `--yes` | --yes skip replacement confirmation (default: false) |
-| `--timeout` | --timeout value transfer deadline (default: 0s) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--verify` | --verify verify file integrity |
+| `--sha256` | --sha256 string expected SHA-256 |
+| `--overwrite` | --overwrite allow replacement |
+| `--yes` | --yes skip replacement confirmation |
+| `--timeout` | --timeout duration transfer deadline (default: 0s) |
 
 ### `pve lxc mount`
 
@@ -1638,9 +1638,9 @@ pve lxc mount VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc unmount`
 
@@ -1652,9 +1652,9 @@ pve lxc unmount VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc config get`
 
@@ -1666,9 +1666,9 @@ pve lxc config get VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc config set`
 
@@ -1680,12 +1680,12 @@ pve lxc config set VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--set` | --set value [ --set value ] repeatable key=value |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--set` | --set string [ --set string ] repeatable key=value |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc resize`
 
@@ -1697,13 +1697,13 @@ pve lxc resize VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--disk` | --disk value disk identifier **Required.** |
-| `--size` | --size value new size or increment, for example +20G **Required.** |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--disk` | --disk string disk identifier **Required.** |
+| `--size` | --size string new size or increment, for example +20G **Required.** |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc migrate plan`
 
@@ -1715,14 +1715,14 @@ pve lxc migrate plan VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--from` | --from value source profile name (defaults to the current profile) |
-| `--to` | --to value target profile name **Required.** |
-| `--target-node` | --target-node value target PVE node name **Required.** |
-| `--target-vmid` | --target-vmid value target VMID (defaults to the source VMID) (default: 0) |
-| `--storage-map` | --storage-map value [ --storage-map value ] repeatable source=target storage mapping |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] repeatable source=target bridge mapping |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--from` | --from string source profile name (defaults to the current profile) |
+| `--to` | --to string target profile name **Required.** |
+| `--target-node` | --target-node string target PVE node name **Required.** |
+| `--target-vmid` | --target-vmid int target VMID (defaults to the source VMID) (default: 0) |
+| `--storage-map` | --storage-map string [ --storage-map string ] repeatable source=target storage mapping |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] repeatable source=target bridge mapping |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc migrate remote`
 
@@ -1734,20 +1734,20 @@ pve lxc migrate remote VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--from` | --from value source profile name (defaults to the current profile) |
-| `--to` | --to value target profile name **Required.** |
-| `--target-node` | --target-node value target PVE node name **Required.** |
-| `--target-vmid` | --target-vmid value target VMID (defaults to the source VMID) (default: 0) |
-| `--storage-map` | --storage-map value [ --storage-map value ] repeatable source=target storage mapping |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] repeatable source=target bridge mapping |
-| `--target-fingerprint` | --target-fingerprint value SHA256 fingerprint of the target API certificate for TLS verification |
-| `--bwlimit` | --bwlimit value migration bandwidth limit in KiB/s (default: 0) |
-| `--online` | --online request online migration (default is offline) (default: false) |
-| `--yes` | --yes confirm the migration and the credential transfer to the source PVE (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--from` | --from string source profile name (defaults to the current profile) |
+| `--to` | --to string target profile name **Required.** |
+| `--target-node` | --target-node string target PVE node name **Required.** |
+| `--target-vmid` | --target-vmid int target VMID (defaults to the source VMID) (default: 0) |
+| `--storage-map` | --storage-map string [ --storage-map string ] repeatable source=target storage mapping |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] repeatable source=target bridge mapping |
+| `--target-fingerprint` | --target-fingerprint string SHA256 fingerprint of the target API certificate for TLS verification |
+| `--bwlimit` | --bwlimit uint migration bandwidth limit in KiB/s (default: 0) |
+| `--online` | --online request online migration (default is offline) |
+| `--yes` | --yes confirm the migration and the credential transfer to the source PVE |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc migrate check`
 
@@ -1759,11 +1759,11 @@ pve lxc migrate check TARGET-VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--from` | --from value source profile name (defaults to the current profile) |
-| `--to` | --to value target profile name **Required.** |
-| `--target-node` | --target-node value target PVE node name |
-| `--source-vmid` | --source-vmid value source VMID (defaults to the target VMID) (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--from` | --from string source profile name (defaults to the current profile) |
+| `--to` | --to string target profile name **Required.** |
+| `--target-node` | --target-node string target PVE node name |
+| `--source-vmid` | --source-vmid int source VMID (defaults to the target VMID) (default: 0) |
 
 ### `pve lxc clone`
 
@@ -1775,18 +1775,18 @@ pve lxc clone SOURCE_VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value source PVE node name |
-| `--newid` | --newid value new VMID/CTID; omitted means automatic NextID (default: 0) |
-| `--target` | --target value target PVE node name **Required.** |
-| `--storage` | --storage value target storage |
-| `--full` | --full perform a full clone (default: false) |
-| `--pool` | --pool value target resource pool |
-| `--snapname` | --snapname value snapshot name to clone from |
-| `--description` | --description value description for the cloned guest |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--hostname` | --hostname value hostname for the cloned container **Required.** |
+| `--node` | --node string source PVE node name |
+| `--newid` | --newid int new VMID/CTID; omitted means automatic NextID (default: 0) |
+| `--target` | --target string target PVE node name **Required.** |
+| `--storage` | --storage string target storage |
+| `--full` | --full perform a full clone |
+| `--pool` | --pool string target resource pool |
+| `--snapname` | --snapname string snapshot name to clone from |
+| `--description` | --description string description for the cloned guest |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--hostname` | --hostname string hostname for the cloned container **Required.** |
 
 ### `pve lxc snapshot ls`
 
@@ -1798,9 +1798,9 @@ pve lxc snapshot ls VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc snapshot create`
 
@@ -1812,10 +1812,10 @@ pve lxc snapshot create VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve lxc snapshot delete`
 
@@ -1827,12 +1827,12 @@ pve lxc snapshot delete VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--dry-run` | --dry-run preview with zero mutation requests (default: false) |
-| `--yes` | --yes skip local snapshot delete confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--dry-run` | --dry-run preview with zero mutation requests |
+| `--yes` | --yes skip local snapshot delete confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve lxc snapshot rollback`
 
@@ -1844,12 +1844,12 @@ pve lxc snapshot rollback VMID SNAPNAME
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--dry-run` | --dry-run preview with zero mutation requests (default: false) |
-| `--yes` | --yes skip local rollback confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--dry-run` | --dry-run preview with zero mutation requests |
+| `--yes` | --yes skip local rollback confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve lxc backup`
 
@@ -1861,18 +1861,18 @@ pve lxc backup VMID
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--storage` | --storage value backup storage name **Required.** |
-| `--mode` | --mode value backup mode: snapshot,suspend,stop (default: "snapshot") |
-| `--compress` | --compress value compression: zstd,lzo,gzip,none (default: "zstd") |
-| `--notes-template` | --notes-template value backup notes template |
-| `--bwlimit` | --bwlimit value bandwidth limit in KiB/s (default: 0) |
-| `--protected` | --protected protect the backup from pruning (default: false) |
-| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--node` | --node string PVE node name |
+| `--storage` | --storage string backup storage name **Required.** |
+| `--mode` | --mode string backup mode: snapshot,suspend,stop (default: "snapshot") |
+| `--compress` | --compress string compression: zstd,lzo,gzip,none (default: "zstd") |
+| `--notes-template` | --notes-template string backup notes template |
+| `--bwlimit` | --bwlimit uint bandwidth limit in KiB/s (default: 0) |
+| `--protected` | --protected protect the backup from pruning |
+| `--receipt-sha256` | --receipt-sha256 record the archive SHA-256 over SSH after --wait |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve lxc restore`
 
@@ -1884,13 +1884,13 @@ pve lxc restore ARCHIVE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value target PVE node name **Required.** |
-| `--vmid` | --vmid value new VMID/CTID; it must not exist yet (default: 0) **Required.** |
-| `--storage` | --storage value target storage for guest disks |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] repeatable source=target bridge rewrite applied after the restore (--wait) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string target PVE node name **Required.** |
+| `--vmid` | --vmid int new VMID/CTID; it must not exist yet **Required.** |
+| `--storage` | --storage string target storage for guest disks |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] repeatable source=target bridge rewrite applied after the restore (--wait) |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve lxc delete`
 
@@ -1902,12 +1902,12 @@ pve lxc delete VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value PVE node name |
-| `--yes` | --yes skip local delete confirmation (default: false) |
-| `--wait` | --wait wait for async task completion (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--name` | --name value exact guest name (including numeric names) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--yes` | --yes skip local delete confirmation |
+| `--wait` | --wait wait for async task completion |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--name` | --name string exact guest name (including numeric names) |
 
 ### `pve node maintenance`
 
@@ -1919,8 +1919,8 @@ pve node maintenance NODE
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--baseline` | --baseline value previous maintenance JSON report |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--baseline` | --baseline string previous maintenance JSON report |
 
 ### `pve node reboot`
 
@@ -1932,8 +1932,8 @@ pve node reboot NODE
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--yes` | --yes skip local node-name confirmation (default: false) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--yes` | --yes skip local node-name confirmation |
 
 ### `pve node shutdown`
 
@@ -1945,8 +1945,8 @@ pve node shutdown NODE
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--yes` | --yes skip local node-name confirmation (default: false) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--yes` | --yes skip local node-name confirmation |
 
 ### `pve node ls`
 
@@ -1958,7 +1958,7 @@ pve node ls
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve node get`
 
@@ -1970,7 +1970,7 @@ pve node get NODE
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve operation inspect`
 
@@ -1982,10 +1982,10 @@ pve operation inspect [UPID]
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--node` | --node value expected task node **Required.** |
-| `--type` | --type value vm or lxc **Required.** |
-| `--vmid` | --vmid value expected guest ID (default: 0) **Required.** |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--node` | --node string expected task node **Required.** |
+| `--type` | --type string vm or lxc **Required.** |
+| `--vmid` | --vmid int expected guest ID **Required.** |
 
 ### `pve task ls`
 
@@ -1997,14 +1997,14 @@ pve task ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--type` | --type value filter by task type, for example vzdump |
-| `--status` | --status value filter by task status: running,ok,error |
-| `--limit` | --limit value show only the N most recent tasks (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--node` | --node string PVE node name |
+| `--type` | --type string filter by task type, for example vzdump |
+| `--status` | --status string filter by task status: running,ok,error |
+| `--limit` | --limit int show only the N most recent tasks (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve task get`
 
@@ -2016,7 +2016,7 @@ pve task get UPID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve task log`
 
@@ -2028,8 +2028,8 @@ pve task log UPID
 
 | Flag | Description and default |
 |---|---|
-| `--tail` | --tail value show only the last N log lines (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--tail` | --tail int show only the last N log lines (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve task wait`
 
@@ -2041,8 +2041,8 @@ pve task wait UPID
 
 | Flag | Description and default |
 |---|---|
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve task cancel`
 
@@ -2054,8 +2054,8 @@ pve task cancel UPID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--yes` | --yes skip local confirmation (default: false) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--yes` | --yes skip local confirmation |
 
 ### `pve storage ls`
 
@@ -2067,15 +2067,15 @@ pve storage ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--content` | --content value filter by content type, for example backup or iso |
-| `--type` | --type value filter by storage type, for example dir or lvmthin |
-| `--active` | --active show only active storages (default: false) |
-| `--enabled` | --enabled show only enabled storages (default: false) |
-| `--sort` | --sort value name,node,used-percent,total |
-| `--desc` | --desc (default: false) |
-| `--min-used-percent` | --min-used-percent value minimum known usage percent (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--content` | --content string filter by content type, for example backup or iso |
+| `--type` | --type string filter by storage type, for example dir or lvmthin |
+| `--active` | --active show only active storages |
+| `--enabled` | --enabled show only enabled storages |
+| `--sort` | --sort string name,node,used-percent,total |
+| `--desc` | --desc |
+| `--min-used-percent` | --min-used-percent float minimum known usage percent (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve storage usage`
 
@@ -2087,18 +2087,18 @@ pve storage usage
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--content` | --content value filter by content type, for example backup or iso |
-| `--type` | --type value filter by storage type, for example dir or lvmthin |
-| `--active` | --active show only active storages (default: false) |
-| `--enabled` | --enabled show only enabled storages (default: false) |
-| `--sort` | --sort value name,node,used-percent,total |
-| `--desc` | --desc (default: false) |
-| `--min-used-percent` | --min-used-percent value minimum known usage percent (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--node` | --node string PVE node name |
+| `--content` | --content string filter by content type, for example backup or iso |
+| `--type` | --type string filter by storage type, for example dir or lvmthin |
+| `--active` | --active show only active storages |
+| `--enabled` | --enabled show only enabled storages |
+| `--sort` | --sort string name,node,used-percent,total |
+| `--desc` | --desc |
+| `--min-used-percent` | --min-used-percent float minimum known usage percent (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve storage get`
 
@@ -2110,8 +2110,8 @@ pve storage get STORAGE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name **Required.** |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name **Required.** |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve storage content ls`
 
@@ -2123,11 +2123,11 @@ pve storage content ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name **Required.** |
-| `--storage` | --storage value storage name **Required.** |
-| `--content` | --content value filter by content type, for example backup or iso |
-| `--vmid` | --vmid value filter by VMID/CTID (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name **Required.** |
+| `--storage` | --storage string storage name **Required.** |
+| `--content` | --content string filter by content type, for example backup or iso |
+| `--vmid` | --vmid int filter by VMID/CTID (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve backup ls`
 
@@ -2139,12 +2139,12 @@ pve backup ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name **Required.** |
-| `--storage` | --storage value backup storage name **Required.** |
-| `--vmid` | --vmid value filter by VMID/CTID (default: 0) |
-| `--type` | --type value backup type: all,vm,lxc (default: "all") |
-| `--latest` | --latest show only latest backup per guest (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name **Required.** |
+| `--storage` | --storage string backup storage name **Required.** |
+| `--vmid` | --vmid int filter by VMID/CTID (default: 0) |
+| `--type` | --type string backup type: all,vm,lxc (default: "all") |
+| `--latest` | --latest show only latest backup per guest |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve backup audit`
 
@@ -2156,17 +2156,17 @@ pve backup audit
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value |
-| `--type` | --type value all,vm,lxc (default: "all") |
-| `--vmid` | --vmid value [ --vmid value ] selected guest IDs, repeatable |
-| `--tag` | --tag value [ --tag value ] require all selected tags |
-| `--include-templates` | --include-templates include guest templates (default: false) |
-| `--max-age` | --max-age value maximum archive age (default: 168h0m0s) |
-| `--strict` | --strict exit nonzero unless selected guests have recent archives without configuration exclusions (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--all-profiles` | --all-profiles query all configured profiles (read-only) (default: false) |
-| `--profiles` | --profiles value [ --profiles value ] profile names, comma-separated or repeatable |
-| `--workers` | --workers value parallel profile queries (1-8) (default: 4) |
+| `--node` | --node string |
+| `--type` | --type string all,vm,lxc (default: "all") |
+| `--vmid` | --vmid int [ --vmid int ] selected guest IDs, repeatable |
+| `--tag` | --tag string [ --tag string ] require all selected tags |
+| `--include-templates` | --include-templates include guest templates |
+| `--max-age` | --max-age duration maximum archive age (default: 168h0m0s) |
+| `--strict` | --strict exit nonzero unless selected guests have recent archives without configuration exclusions |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--all-profiles` | --all-profiles query all configured profiles (read-only) |
+| `--profiles` | --profiles string [ --profiles string ] profile names, comma-separated or repeatable |
+| `--workers` | --workers int parallel profile queries (1-8) (default: 4) |
 
 ### `pve backup verify-receipt`
 
@@ -2178,9 +2178,9 @@ pve backup verify-receipt RESULT.json
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--sha256` | --sha256 compare the recorded hash with the archive over SSH (default: false) |
-| `--max-age` | --max-age value reject older receipts (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--sha256` | --sha256 compare the recorded hash with the archive over SSH |
+| `--max-age` | --max-age duration reject older receipts (default: 0s) |
 
 ### `pve backup delete`
 
@@ -2192,12 +2192,12 @@ pve backup delete ARCHIVE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value **Required.** |
-| `--yes` | --yes skip archive confirmation (default: false) |
-| `--wait` | --wait wait for asynchronous deletion and verify absence (default: false) |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
-| `--dry-run` | --dry-run inspect without deleting or prompting (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string **Required.** |
+| `--yes` | --yes skip archive confirmation |
+| `--wait` | --wait wait for asynchronous deletion and verify absence |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--dry-run` | --dry-run inspect without deleting or prompting |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve backup restore-plan`
 
@@ -2209,16 +2209,16 @@ pve backup restore-plan ARCHIVE
 
 | Flag | Description and default |
 |---|---|
-| `--from` | --from value source profile (default: selected profile) |
-| `--to` | --to value destination profile **Required.** |
-| `--node` | --node value source node **Required.** |
-| `--target-node` | --target-node value **Required.** |
-| `--target-vmid` | --target-vmid value (default: 0) **Required.** |
-| `--type` | --type value vm or lxc **Required.** |
-| `--storage` | --storage value destination disk storage |
-| `--disk-storage` | --disk-storage value [ --disk-storage value ] planning-only disk=storage override |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] source=target bridge mapping |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--from` | --from string source profile (default: selected profile) |
+| `--to` | --to string destination profile **Required.** |
+| `--node` | --node string source node **Required.** |
+| `--target-node` | --target-node string **Required.** |
+| `--target-vmid` | --target-vmid int **Required.** |
+| `--type` | --type string vm or lxc **Required.** |
+| `--storage` | --storage string destination disk storage |
+| `--disk-storage` | --disk-storage string [ --disk-storage string ] planning-only disk=storage override |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] source=target bridge mapping |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve backup copy`
 
@@ -2230,11 +2230,11 @@ pve backup copy VOLID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--from` | --from value source profile name **Required.** |
-| `--to` | --to value target profile name **Required.** |
-| `--target-storage` | --target-storage value target dir storage name **Required.** |
-| `--node` | --node value source PVE node name (defaults to API resolution from the archive's storage listing) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--from` | --from string source profile name **Required.** |
+| `--to` | --to string target profile name **Required.** |
+| `--target-storage` | --target-storage string target dir storage name **Required.** |
+| `--node` | --node string source PVE node name (defaults to API resolution from the archive's storage listing) |
 
 ### `pve backup copy-restore`
 
@@ -2246,20 +2246,20 @@ pve backup copy-restore VMID
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
-| `--type` | --type value lxc or offline vm (default: "lxc") |
-| `--from` | --from value source profile name **Required.** |
-| `--to` | --to value target profile name **Required.** |
-| `--backup-storage` | --backup-storage value source dir storage for the backup stage |
-| `--archive` | --archive value existing source archive volid; skips the backup stage (resume) |
-| `--target-storage` | --target-storage value target dir storage name **Required.** |
-| `--restore-storage` | --restore-storage value target guest disk storage (default: PVE default storage) |
-| `--target-node` | --target-node value target PVE node name **Required.** |
-| `--target-vmid` | --target-vmid value target VMID (defaults to the source VMID) (default: 0) |
-| `--node` | --node value source PVE node name (defaults to the source guest's API-resolved node) |
-| `--bridge-map` | --bridge-map value [ --bridge-map value ] repeatable source=target bridge rewrite applied after the restore |
-| `--wait` | --wait wait for async task completion (required for the pipeline) (default: false) **Required.** |
-| `--wait-timeout` | --wait-timeout value task wait timeout (default: 0s) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--type` | --type string lxc or offline vm (default: "lxc") |
+| `--from` | --from string source profile name **Required.** |
+| `--to` | --to string target profile name **Required.** |
+| `--backup-storage` | --backup-storage string source dir storage for the backup stage |
+| `--archive` | --archive string existing source archive volid; skips the backup stage (resume) |
+| `--target-storage` | --target-storage string target dir storage name **Required.** |
+| `--restore-storage` | --restore-storage string target guest disk storage (default: PVE default storage) |
+| `--target-node` | --target-node string target PVE node name **Required.** |
+| `--target-vmid` | --target-vmid int target VMID (defaults to the source VMID) (default: 0) |
+| `--node` | --node string source PVE node name (defaults to the source guest's API-resolved node) |
+| `--bridge-map` | --bridge-map string [ --bridge-map string ] repeatable source=target bridge rewrite applied after the restore |
+| `--wait` | --wait wait for async task completion (required for the pipeline) **Required.** |
+| `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 
 ### `pve network ls`
 
@@ -2271,10 +2271,10 @@ pve network ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name |
-| `--type` | --type value filter by interface type, for example bridge, bond, or vlan |
-| `--active` | --active show only active interfaces (default: false) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name |
+| `--type` | --type string filter by interface type, for example bridge, bond, or vlan |
+| `--active` | --active show only active interfaces |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve network get`
 
@@ -2286,8 +2286,8 @@ pve network get IFACE
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name **Required.** |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name **Required.** |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve firewall status`
 
@@ -2299,10 +2299,10 @@ pve firewall status
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name; required for --scope node, located automatically for vm and lxc |
-| `--scope` | --scope value firewall scope: node,vm,lxc (default: "node") |
-| `--vmid` | --vmid value VMID/CTID; required when --scope is vm or lxc (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name; required for --scope node, located automatically for vm and lxc |
+| `--scope` | --scope string firewall scope: node,vm,lxc (default: "node") |
+| `--vmid` | --vmid int VMID/CTID; required when --scope is vm or lxc (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve firewall ls`
 
@@ -2314,10 +2314,10 @@ pve firewall ls
 
 | Flag | Description and default |
 |---|---|
-| `--node` | --node value PVE node name; required for --scope node, located automatically for vm and lxc |
-| `--scope` | --scope value firewall scope: node,vm,lxc (default: "node") |
-| `--vmid` | --vmid value VMID/CTID; required when --scope is vm or lxc (default: 0) |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--node` | --node string PVE node name; required for --scope node, located automatically for vm and lxc |
+| `--scope` | --scope string firewall scope: node,vm,lxc (default: "node") |
+| `--vmid` | --vmid int VMID/CTID; required when --scope is vm or lxc (default: 0) |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve config ls`
 
@@ -2337,7 +2337,7 @@ pve config show [NAME]
 
 | Flag | Description and default |
 |---|---|
-| `--all` | --all show all profiles (default: false) |
+| `--all` | --all show all profiles |
 
 ### `pve config add`
 
@@ -2357,14 +2357,14 @@ pve config set NAME
 
 | Flag | Description and default |
 |---|---|
-| `--endpoint` | --endpoint value PVE API endpoint, for example https://pve.lan:8006/api2/json |
-| `--token-id` | --token-id value PVE API token id, for example automation@pve!pve |
-| `--token-secret-file` | --token-secret-file value private credential file |
-| `--token-secret-stdin` | --token-secret-stdin read token from stdin and store in a private file (default: false) |
-| `--token-secret-env` | --token-secret-env value environment variable containing the PVE API token secret |
-| `--insecure` | --insecure skip TLS certificate verification for this profile (default: false) |
-| `--timeout` | --timeout value PVE API request timeout for this profile (default: "30s") |
-| `--default-output` | --default-output value default output format: table,json,yaml (default: "table") |
+| `--endpoint` | --endpoint string PVE API endpoint, for example https://pve.lan:8006/api2/json |
+| `--token-id` | --token-id string PVE API token id, for example automation@pve!pve |
+| `--token-secret-file` | --token-secret-file string private credential file |
+| `--token-secret-stdin` | --token-secret-stdin read token from stdin and store in a private file |
+| `--token-secret-env` | --token-secret-env string environment variable containing the PVE API token secret |
+| `--insecure` | --insecure skip TLS certificate verification for this profile |
+| `--timeout` | --timeout string PVE API request timeout for this profile (default: "30s") |
+| `--default-output` | --default-output string default output format: table,json,yaml (default: "table") |
 
 ### `pve config use`
 
@@ -2384,12 +2384,12 @@ pve config ssh set NAME
 
 | Flag | Description and default |
 |---|---|
-| `--host` | --host value SSH hostname or address |
-| `--node` | --node value PVE node served by this SSH host |
-| `--user` | --user value SSH user (default: root) |
-| `--port` | --port value SSH port (default: 22) (default: 0) |
-| `--identity-file` | --identity-file value existing private key path; empty clears the override |
-| `--known-hosts` | --known-hosts value known_hosts path; empty uses OpenSSH defaults |
+| `--host` | --host string SSH hostname or address |
+| `--node` | --node string PVE node served by this SSH host |
+| `--user` | --user string SSH user (default: root) |
+| `--port` | --port int SSH port (default: 22) (default: 0) |
+| `--identity-file` | --identity-file string existing private key path; empty clears the override |
+| `--known-hosts` | --known-hosts string known_hosts path; empty uses OpenSSH defaults |
 
 ### `pve config ssh clear`
 
@@ -2409,10 +2409,10 @@ pve doctor
 
 | Flag | Description and default |
 |---|---|
-| `--ssh` | --ssh run read-only SSH node and tool probes with strict host-key checking (default: false) |
-| `--offline` | --offline check local config only without connecting to Proxmox VE (default: false) |
-| `--node` | --node value verify that a node exists during online checks |
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--ssh` | --ssh run read-only SSH node and tool probes with strict host-key checking |
+| `--offline` | --offline check local config only without connecting to Proxmox VE |
+| `--node` | --node string verify that a node exists during online checks |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve version`
 
@@ -2424,7 +2424,7 @@ pve version
 
 | Flag | Description and default |
 |---|---|
-| `--output`, `-o` | --output value, -o value output format: table,json,yaml |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 
 ### `pve completion bash`
 

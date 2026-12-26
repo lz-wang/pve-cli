@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -32,7 +34,7 @@ func guestBulkCommand(action, usage string, deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -60,7 +62,7 @@ func guestBulkCommand(action, usage string, deps Dependencies) *cli.Command {
 				return err
 			}
 			svc := pve.NewBulkService(rt.backend, rt.tasks, rt.logger, rt.verbose)
-			rows, err := svc.Select(c.Context, selector)
+			rows, err := svc.Select(ctx, selector)
 			if err != nil {
 				return err
 			}
@@ -79,7 +81,7 @@ func guestBulkCommand(action, usage string, deps Dependencies) *cli.Command {
 					return err
 				}
 			}
-			results, execErr := svc.ExecuteRows(c.Context, action, rows, pve.BulkExecuteOptions{
+			results, execErr := svc.ExecuteRows(ctx, action, rows, pve.BulkExecuteOptions{
 				MaxTargets:  c.Int("max-targets"),
 				Action:      action,
 				Jobs:        c.Int("jobs"),

@@ -1,16 +1,17 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func backupDeleteCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{Name: "delete", Usage: "Delete one exact unprotected vzdump archive", ArgsUsage: "ARCHIVE", Flags: append([]cli.Flag{
 		&cli.StringFlag{Name: "node", Required: true}, &cli.BoolFlag{Name: "yes", Usage: "skip archive confirmation"}, &cli.BoolFlag{Name: "wait", Usage: "wait for asynchronous deletion and verify absence"}, &cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"}, &cli.BoolFlag{Name: "dry-run", Usage: "inspect without deleting or prompting"},
-	}, commonOutputFlags()...), Action: func(c *cli.Context) error {
+	}, commonOutputFlags()...), Action: func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 1); err != nil {
 			return err
 		}
@@ -22,7 +23,7 @@ func backupDeleteCommand(deps Dependencies) *cli.Command {
 		if !ok {
 			return fmt.Errorf("backup deletion unavailable")
 		}
-		archive, err := pve.InspectBackupDelete(c.Context, backend, c.String("node"), c.Args().First())
+		archive, err := pve.InspectBackupDelete(ctx, backend, c.String("node"), c.Args().First())
 		if err != nil {
 			return err
 		}
@@ -34,7 +35,7 @@ func backupDeleteCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 		}
-		result, runErr := pve.DeleteBackupArchive(c.Context, backend, rt.tasks, c.String("node"), archive)
+		result, runErr := pve.DeleteBackupArchive(ctx, backend, rt.tasks, c.String("node"), archive)
 		if err = output.WriteBackupDelete(rt.stdout, rt.format, result); err != nil {
 			return err
 		}

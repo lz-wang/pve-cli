@@ -3,7 +3,9 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -26,7 +28,7 @@ func newCheckCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -53,7 +55,7 @@ func newCheckCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			result, err := pve.NewCheckService(rt.backend).Run(c.Context, pve.CheckOptions{
+			result, err := pve.NewCheckService(rt.backend).Run(ctx, pve.CheckOptions{
 				CPUWarn: c.Int("cpu-warn"), MemoryWarn: c.Int("memory-warn"),
 				Node:         c.String("node"),
 				StorageWarn:  warn,

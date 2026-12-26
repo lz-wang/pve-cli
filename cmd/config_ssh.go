@@ -1,19 +1,21 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
 	"github.com/lz-wang/pve-cli/v3/internal/ssh"
-	"github.com/urfave/cli/v2"
+
+	"github.com/urfave/cli/v3"
 	"regexp"
 	"strings"
 )
 
 func newConfigSSHCommand() *cli.Command {
 	flags := []cli.Flag{&cli.StringFlag{Name: "host", Usage: "SSH hostname or address"}, &cli.StringFlag{Name: "node", Usage: "PVE node served by this SSH host"}, &cli.StringFlag{Name: "user", Usage: "SSH user (default: root)"}, &cli.IntFlag{Name: "port", Usage: "SSH port (default: 22)"}, &cli.StringFlag{Name: "identity-file", Usage: "existing private key path; empty clears the override"}, &cli.StringFlag{Name: "known-hosts", Usage: "known_hosts path; empty uses OpenSSH defaults"}}
-	return &cli.Command{Name: "ssh", Usage: "Manage optional SSH settings without replacing API credentials", Subcommands: []*cli.Command{
-		{Name: "set", Usage: "Set or update SSH fields on an existing profile", ArgsUsage: "NAME", Flags: flags, Action: func(c *cli.Context) error {
+	return &cli.Command{Name: "ssh", Usage: "Manage optional SSH settings without replacing API credentials", Commands: []*cli.Command{
+		{Name: "set", Usage: "Set or update SSH fields on an existing profile", ArgsUsage: "NAME", Flags: flags, Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -67,7 +69,7 @@ func newConfigSSHCommand() *cli.Command {
 			}
 			return config.Save(c.String("config"), cfg)
 		}},
-		{Name: "clear", Usage: "Remove the local SSH section from an existing profile", ArgsUsage: "NAME", Action: func(c *cli.Context) error {
+		{Name: "clear", Usage: "Remove the local SSH section from an existing profile", ArgsUsage: "NAME", Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}

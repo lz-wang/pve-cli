@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -13,7 +15,7 @@ func newNetworkCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "network",
 		Usage: "Inspect node network interfaces (read-only)",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			networkListCommand(deps),
 			networkGetCommand(deps),
 		},
@@ -32,7 +34,7 @@ func networkListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -40,7 +42,7 @@ func networkListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewNetworkService(rt.backend, rt.logger, rt.verbose).List(c.Context, c.String("node"), pve.NetworkListOptions{
+			rows, err := pve.NewNetworkService(rt.backend, rt.logger, rt.verbose).List(ctx, c.String("node"), pve.NetworkListOptions{
 				Type:   c.String("type"),
 				Active: c.Bool("active"),
 			})
@@ -63,7 +65,7 @@ func networkGetCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -71,7 +73,7 @@ func networkGetCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			row, err := pve.NewNetworkService(rt.backend, rt.logger, rt.verbose).Get(c.Context, c.String("node"), c.Args().First())
+			row, err := pve.NewNetworkService(rt.backend, rt.logger, rt.verbose).Get(ctx, c.String("node"), c.Args().First())
 			if err != nil {
 				return err
 			}

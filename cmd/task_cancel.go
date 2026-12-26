@@ -1,14 +1,15 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 func taskCancelCommand(deps Dependencies) *cli.Command {
-	return &cli.Command{Name: "cancel", Usage: "Request cancellation of a running task", ArgsUsage: "UPID", Flags: append(commonOutputFlags(), &cli.BoolFlag{Name: "yes", Usage: "skip local confirmation"}), Action: func(c *cli.Context) error {
+	return &cli.Command{Name: "cancel", Usage: "Request cancellation of a running task", ArgsUsage: "UPID", Flags: append(commonOutputFlags(), &cli.BoolFlag{Name: "yes", Usage: "skip local confirmation"}), Action: func(ctx context.Context, c *cli.Command) error {
 		if err := requireNoExtraArgs(c, 1); err != nil {
 			return err
 		}
@@ -20,7 +21,7 @@ func taskCancelCommand(deps Dependencies) *cli.Command {
 		if err != nil {
 			return err
 		}
-		row, err := taskService(rt).Get(c.Context, upid)
+		row, err := taskService(rt).Get(ctx, upid)
 		if err != nil {
 			return err
 		}
@@ -32,7 +33,7 @@ func taskCancelCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 		}
-		result, err := taskService(rt).Cancel(c.Context, upid)
+		result, err := taskService(rt).Cancel(ctx, upid)
 		if result.Task != "" {
 			if e := output.WriteOperation(rt.stdout, rt.format, result); e != nil {
 				return e

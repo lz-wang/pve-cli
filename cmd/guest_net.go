@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
 )
@@ -23,7 +25,7 @@ func newLXCNetCommand(deps Dependencies) *cli.Command {
 			&cli.StringFlag{Name: "tag", Usage: "set tag= attribute (VLAN tag)"},
 			&cli.StringFlag{Name: "rate", Usage: "set rate= attribute (MB/s limit)"},
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -37,7 +39,7 @@ func newLXCNetCommand(deps Dependencies) *cli.Command {
 				Tag:     c.String("tag"),
 				Rate:    c.String("rate"),
 			}
-			id, err := resolveGuestID(c, "lxc", deps, c.Args().First())
+			id, err := resolveGuestID(ctx, c, "lxc", deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -46,12 +48,12 @@ func newLXCNetCommand(deps Dependencies) *cli.Command {
 				return err
 			}
 			rt.tasks.ResultWriter = rt.stdout
-			return guestService("lxc", rt).UpdateLXCNet(c.Context, id, options)
+			return guestService("lxc", rt).UpdateLXCNet(ctx, id, options)
 		},
 	}
 	return &cli.Command{
-		Name:        "net",
-		Usage:       "Safely update LXC network device configuration",
-		Subcommands: []*cli.Command{set},
+		Name:     "net",
+		Usage:    "Safely update LXC network device configuration",
+		Commands: []*cli.Command{set},
 	}
 }

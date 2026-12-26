@@ -5,13 +5,15 @@ import (
 	"fmt"
 	"os"
 
+	"context"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
-	"github.com/urfave/cli/v2"
+
+	"github.com/urfave/cli/v3"
 )
 
 func maintenanceCommand(deps Dependencies) *cli.Command {
-	return &cli.Command{Name: "maintenance", Usage: "Check maintenance risks and compare recovery with a baseline", ArgsUsage: "NODE", Flags: append(commonOutputFlags(), &cli.StringFlag{Name: "baseline", Usage: "previous maintenance JSON report"}), Action: func(c *cli.Context) error {
+	return &cli.Command{Name: "maintenance", Usage: "Check maintenance risks and compare recovery with a baseline", ArgsUsage: "NODE", Flags: append(commonOutputFlags(), &cli.StringFlag{Name: "baseline", Usage: "previous maintenance JSON report"}), Action: func(ctx context.Context, c *cli.Command) error {
 		if c.NArg() != 1 {
 			return fmt.Errorf("%w: expected NODE", pve.ErrInvalid)
 		}
@@ -29,7 +31,7 @@ func maintenanceCommand(deps Dependencies) *cli.Command {
 				return fmt.Errorf("%w: invalid maintenance report", pve.ErrInvalid)
 			}
 		}
-		rows, e := pve.Maintenance(c.Context, rt.backend, rt.profileName, c.Args().First(), prior)
+		rows, e := pve.Maintenance(ctx, rt.backend, rt.profileName, c.Args().First(), prior)
 		if err := output.WriteCheckRows(rt.stdout, rt.format, rows); err != nil {
 			return err
 		}

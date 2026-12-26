@@ -11,7 +11,7 @@ import (
 
 	"github.com/lz-wang/pve-cli/v3/cmd"
 	"github.com/lz-wang/pve-cli/v3/internal/output"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 const marker = "<!-- GENERATED_REFERENCE -->"
@@ -46,8 +46,8 @@ func commands(b *bytes.Buffer, path string, items []*cli.Command) {
 			continue
 		}
 		name := strings.TrimSpace(path + " " + c.Name)
-		if len(c.Subcommands) > 0 {
-			commands(b, name, c.Subcommands)
+		if len(c.Commands) > 0 {
+			commands(b, name, c.Commands)
 			continue
 		}
 		fmt.Fprintf(b, "\n### `%s`\n\n%s\n\n```text\n%s\n```\n", name, c.Usage, strings.TrimSpace(name+" "+c.ArgsUsage))

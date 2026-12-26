@@ -1319,7 +1319,7 @@ func TestTopLevelHelpCategories(t *testing.T) {
 	var stdout bytes.Buffer
 	app := NewAppWithDependencies("test", Dependencies{Stdout: &stdout, Stderr: &bytes.Buffer{}})
 
-	if err := app.Run([]string{"pve", "--help"}); err != nil {
+	if err := app.Run(context.Background(), []string{"pve", "--help"}); err != nil {
 		t.Fatalf("run --help: %v", err)
 	}
 	help := stdout.String()

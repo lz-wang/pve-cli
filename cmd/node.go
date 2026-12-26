@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -11,14 +13,14 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "node",
 		Usage: "Inspect PVE nodes",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			maintenanceCommand(deps), nodePowerCommand("reboot", deps),
 			nodePowerCommand("shutdown", deps),
 			{
 				Name:  "ls",
 				Usage: "List nodes",
 				Flags: commonOutputFlags(),
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 0); err != nil {
 						return err
 					}
@@ -26,7 +28,7 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 					if err != nil {
 						return err
 					}
-					rows, err := pve.NewNodeService(rt.backend).List(c.Context)
+					rows, err := pve.NewNodeService(rt.backend).List(ctx)
 					if err != nil {
 						return err
 					}
@@ -38,7 +40,7 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 				Usage:     "Show node details",
 				ArgsUsage: "NODE",
 				Flags:     commonOutputFlags(),
-				Action: func(c *cli.Context) error {
+				Action: func(ctx context.Context, c *cli.Command) error {
 					if err := requireNoExtraArgs(c, 1); err != nil {
 						return err
 					}
@@ -46,7 +48,7 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 					if err != nil {
 						return err
 					}
-					row, err := pve.NewNodeService(rt.backend).Get(c.Context, c.Args().First())
+					row, err := pve.NewNodeService(rt.backend).Get(ctx, c.Args().First())
 					if err != nil {
 						return err
 					}

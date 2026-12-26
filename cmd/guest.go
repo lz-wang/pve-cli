@@ -1,7 +1,7 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
 )
@@ -47,15 +47,15 @@ func newGuestCommand(kind, usage string, deps Dependencies) *cli.Command {
 		// direct VMID action keeps its intra-cluster behavior.
 		for _, command := range commands {
 			if command.Name == "migrate" {
-				command.Subcommands = newLXCMigrateSubcommands(deps)
+				command.Commands = newLXCMigrateSubcommands(deps)
 			}
 		}
 	}
 	var addName func([]*cli.Command)
 	addName = func(items []*cli.Command) {
 		for _, item := range items {
-			if len(item.Subcommands) > 0 {
-				addName(item.Subcommands)
+			if len(item.Commands) > 0 {
+				addName(item.Commands)
 				continue
 			}
 			if item.Name != "create" && (item.ArgsUsage == "VMID" || item.ArgsUsage == "VMID SNAPSHOT") {
@@ -65,9 +65,9 @@ func newGuestCommand(kind, usage string, deps Dependencies) *cli.Command {
 	}
 	addName(commands)
 	return &cli.Command{
-		Name:        kind,
-		Usage:       usage,
-		Subcommands: commands,
+		Name:     kind,
+		Usage:    usage,
+		Commands: commands,
 	}
 }
 

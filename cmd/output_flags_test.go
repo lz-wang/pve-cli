@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 )
 
 // structuredOutputCommands is the allowlist of leaf commands that write
@@ -117,8 +117,8 @@ func TestOutputFlagOnlyOnStructuredCommands(t *testing.T) {
 	walk = func(path []string, commands []*cli.Command) {
 		for _, command := range commands {
 			leaf := append(append([]string{}, path...), command.Name)
-			if len(command.Subcommands) > 0 {
-				walk(leaf, command.Subcommands)
+			if len(command.Commands) > 0 {
+				walk(leaf, command.Commands)
 				// Hybrid commands (direct action plus subcommands, such as
 				// `lxc migrate VMID` with cross-profile subcommands) accept
 				// args themselves and count as executable leaves.

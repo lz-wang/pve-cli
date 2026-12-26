@@ -1,8 +1,9 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
-	"github.com/urfave/cli/v2"
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -26,11 +27,11 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 			&cli.DurationFlag{Name: "wait-timeout", Usage: "task wait timeout"},
 			&cli.StringFlag{Name: "output", Aliases: []string{"o"}, Usage: "output format: table,json,yaml"},
 		},
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
-			vmid, err := resolveGuestID(c, kind, deps, c.Args().First())
+			vmid, err := resolveGuestID(ctx, c, kind, deps, c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -58,7 +59,7 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 			if c.Bool("receipt-sha256") && (!c.Bool("wait") || rt.sshRunner == nil || rt.format == "table") {
 				return fmt.Errorf("%w: --receipt-sha256 requires --wait, JSON or YAML output and SSH", pve.ErrInvalid)
 			}
-			result, err := pve.NewBackupService(rt.backend, rt.tasks).BackupGuest(c.Context, pve.BackupCreateOptions{
+			result, err := pve.NewBackupService(rt.backend, rt.tasks).BackupGuest(ctx, pve.BackupCreateOptions{
 				Kind:          kind,
 				VMID:          vmid,
 				Node:          c.String("node"),
@@ -77,7 +78,7 @@ func guestBackupCommand(kind string, deps Dependencies) *cli.Command {
 					if c.Bool("receipt-sha256") {
 						runner = rt.sshRunner
 					}
-					result.Receipt = pve.CreationReceipt(c.Context, rt.backend, rt.profileName, result, runner, rt.sshNode)
+					result.Receipt = pve.CreationReceipt(ctx, rt.backend, rt.profileName, result, runner, rt.sshNode)
 				}
 				if err == nil && c.Bool("receipt-sha256") && (result.Receipt == nil || result.Receipt.SHA256 == "") {
 					err = fmt.Errorf("%w: archive digest unavailable. Check the backup task before any retry", pve.ErrUncertain)

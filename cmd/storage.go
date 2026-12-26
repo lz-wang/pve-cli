@@ -1,7 +1,9 @@
 package cmd
 
 import (
-	"github.com/urfave/cli/v2"
+	"context"
+
+	"github.com/urfave/cli/v3"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -11,7 +13,7 @@ func newStorageCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "storage",
 		Usage: "Inspect Proxmox VE storages",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			storageListCommand(deps),
 			storageUsageCommand(deps),
 			storageGetCommand(deps),
@@ -37,7 +39,7 @@ func storageUsageCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -45,8 +47,8 @@ func storageUsageCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewStorageService(rt.backend).List(c.Context, pve.StorageListOptions{
-				RequireComplete: c.Bool("all-profiles") || c.IsSet("profiles"),
+			rows, err := pve.NewStorageService(rt.backend).List(ctx, pve.StorageListOptions{
+				RequireComplete: profileQueryComplete(ctx, c),
 				Sort:            c.String("sort"), Desc: c.Bool("desc"), MinUsedPercent: c.Float64("min-used-percent"),
 				Node:    c.String("node"),
 				Content: c.String("content"),
@@ -79,7 +81,7 @@ func storageListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -87,8 +89,8 @@ func storageListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewStorageService(rt.backend).List(c.Context, pve.StorageListOptions{
-				RequireComplete: c.Bool("all-profiles") || c.IsSet("profiles"),
+			rows, err := pve.NewStorageService(rt.backend).List(ctx, pve.StorageListOptions{
+				RequireComplete: profileQueryComplete(ctx, c),
 				Sort:            c.String("sort"), Desc: c.Bool("desc"), MinUsedPercent: c.Float64("min-used-percent"),
 				Node:    c.String("node"),
 				Content: c.String("content"),
@@ -115,7 +117,7 @@ func storageGetCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -123,7 +125,7 @@ func storageGetCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			row, err := pve.NewStorageService(rt.backend).Get(c.Context, c.String("node"), c.Args().First())
+			row, err := pve.NewStorageService(rt.backend).Get(ctx, c.String("node"), c.Args().First())
 			if err != nil {
 				return err
 			}
@@ -136,7 +138,7 @@ func storageContentCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "content",
 		Usage: "Inspect storage content",
-		Subcommands: []*cli.Command{
+		Commands: []*cli.Command{
 			storageContentListCommand(deps),
 		},
 	}
@@ -155,7 +157,7 @@ func storageContentListCommand(deps Dependencies) *cli.Command {
 			},
 			commonOutputFlags()...,
 		),
-		Action: func(c *cli.Context) error {
+		Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
@@ -163,7 +165,7 @@ func storageContentListCommand(deps Dependencies) *cli.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := pve.NewStorageService(rt.backend).ListContent(c.Context, pve.StorageContentListOptions{
+			rows, err := pve.NewStorageService(rt.backend).ListContent(ctx, pve.StorageContentListOptions{
 
 				Node:    c.String("node"),
 				Storage: c.String("storage"),
