@@ -1,13 +1,35 @@
-# CLI validation and release
+# 开发与验收
 
-Check changes against the [v3 compatibility rules](../guides/compatibility.md). Run local tests with mock backends. Do not use production credentials. For build and test commands, see [common commands](../../AGENTS.md#common-commands).
+修改命令输出或发布前对照 [v3 兼容契约](../guides/compatibility.md)。通用检查和安全边界见[协作约定](../../AGENTS.md#验证与交付)。
 
-## Generated references
+## 修改位置
 
-Change the command definitions or generator inputs. Run `make docs` and review the [command reference](../usage.md) and [output schema](../output-schema.md). Run `make docs-check` to detect drift. Keep both feature lists synchronized.
+- 命令定义、解析、确认与命令级测试放在 `cmd/`。
+- 客户机服务、任务处理和 SDK 封装放在 `internal/pve/`。
+- YAML 读写、配置选择和文件或环境凭据解析放在 `internal/config/`。
+- 表格、JSON 和 YAML 渲染放在 `internal/output/`。
+- 不要引入控制器、仓储层、用例层、策略引擎、服务器或数据库等平台组件。
+- Doctor 禁止打印令牌秘密。
+- Doctor 优先返回多行结构化诊断，避免因首个错误掩盖其余故障。
 
-## Release evidence
+## 操作约束
 
-Update the [changelog](../../CHANGELOG.md) before tagging. Use the matching section for the release notes. Record cross-compilation separately from tests on each operating system.
+- 磁盘 `remove` 只分离已挂载磁盘。`delete` 只接受未使用的槽位。
+- 测试逐项断言 unlink HTTP 参数，核对卷是否按预期保留或删除。
+- 快照 dry-run 只允许读取。
+- 回滚前确认 VM 已停止、快照已知且未锁定。
+- 节点电源命令不提供 `--wait`，不得主动停止客户机。
 
-The [v3 report](../reports/2026-10-29-v3/README.md) links to later regression and recovery evidence. Additional completion values, health diagnostics and exceptional API states remain candidates for evaluation. Do not assume that those cases have test coverage.
+## 本地检查
+
+测试复用 `Backend`、`Guest` 和 `Task`。使用模拟后端或本地 HTTP 服务。
+`make go-check` 执行 `go mod verify` 和 `go vet`。`make go-test` 与 `make go-build` 分别沿用 `make test` 和 `make build` 的参数。
+
+## 编写和发布文档
+
+- [README](../../README.md) 只保留简短的日常示例，包括节点列表、客户机列表与详情、启动、关机、重启和停止。
+- 克隆、配置、扩容、迁移、快照、删除、输出格式和脚本用法归入[命令参考](../usage.md)。更新命令定义或生成器输入，检查[输出契约](../output-schema.md)。
+- 将删除、快照回滚等危险操作与日常示例分开。
+- 示例优先使用占位端点、令牌 ID 和环境变量名。
+
+区分跨平台编译和目标系统实测。[v3 验收记录](../reports/2026-10-29-v3/README.md)包含后续可靠性及恢复验证入口。补全枚举、健康诊断及异常 API 状态仍需单独评估，不能据此认定已有测试覆盖。

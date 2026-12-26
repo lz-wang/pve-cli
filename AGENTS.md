@@ -1,128 +1,47 @@
-# AGENTS.md
+# pve-cli 协作约定
 
-Guidance for agents and automation working in this repository.
+`pve` 通过 `go-proxmox` 管理个人 HomeLab 的 Proxmox VE 虚拟机和 LXC 容器。
+修改命令输出或准备发布前，先读 [v3 兼容契约](docs/guides/compatibility.md) 和[开发与验收](docs/agents/validation.md)。
+命令和参数见[用法](docs/usage.md)，脚本字段见[输出契约](docs/output-schema.md)。
 
-## Project Positioning
+## 代码探索
 
-`pve` is a personal HomeLab Proxmox VE CLI. It wraps the Proxmox VE API
-through `go-proxmox` and exposes resource-oriented commands for daily VM/QEMU
-and LXC operations.
+- 优先用 CodeGraph 理解代码结构、定位符号和追踪调用关系。`rg` 和直接阅读源码仅用于补充或核实。
+- 缺少索引时可直接建索引。索引过期或结果不完整时可强制同步。
+- 若 CodeGraph 的 MCP 工具和 CLI 均不可用，先询问用户是否安装并使用，获同意后再安装。
+- MCP 用 `codegraph_explore` 或 `codegraph_node`。CLI 用 `codegraph explore "<问题或符号>"` 或 `codegraph node <符号或文件>`。
 
-Keep the tool small and predictable. Do not turn it into:
+## 实现边界
 
-- a Web UI
-- a server mode or HTTP API
-- a multi-user control plane
-- an RBAC, audit, billing, or policy platform
-- a full Proxmox REST API passthrough
+- 项目只提供 CLI。不要增加 Web UI、服务模式、HTTP API 或多用户控制面。
+- 不扩展为 RBAC、审计、计费或策略平台。不要透传完整 Proxmox REST API。
+- 优先沿用 `cmd → internal/pve → go-proxmox`。
+- 复用 SDK 配置的 HTTP 客户端和能力接口。不要另建认证或客户端栈。写操作禁止自动重试。
+- `guest` 提供只读聚合及受限的批量生命周期操作。批量选择必须完整。并发数为 1–8，目标上限默认 20 个。
+- 除非任务明确改变范围，`storage` 命令保持只读。
 
-## Repository Layout
+## 安全与兼容
 
-- `cmd/` contains CLI command definitions, argument parsing, confirmation
-  prompts, and command-level tests.
-- `internal/pve/` contains the Proxmox backend, guest services, task handling,
-  and `go-proxmox` wrappers.
-- `internal/config/` contains YAML config loading, saving, profile selection,
-  and private-file/environment token-secret resolution.
-- `internal/output/` contains table, JSON, and YAML rendering.
-- `docs/usage.md` contains the complete command reference.
-- `README.md` should stay short and focused on the main HomeLab path.
+- 仅在任务明确要求时设计破坏性变更，并按新主版本处理。
+- v3.x 不得删除或重命名已文档化的命令或选项。
+- 不改变位置参数的顺序或含义。
+- 已公开的 JSON/YAML 字段不得删除、改名或改变类型。客户机原生配置保留 PVE API 返回的类型。
+- 可以增加输出字段，也可以为提高可读性调整表格布局。
+- 命令结果写入 stdout，任务 ID 和等待进度写入 stderr。
+- 危险操作必须显式请求并在本地确认。只有用户显式提供 `--yes` 时才能跳过本地确认。
+- 写操作返回结构化结果。等待失败或结果未知时仍保留 UPID。
+- 等待遵守 Context 取消信号。取消等待不得取消远端任务。
+- 修改磁盘、快照或节点电源命令前，先读[操作约束](docs/agents/validation.md#操作约束)。
+- 不提交真实凭据或令牌秘密。不记录原始 API 错误响应体，其中可能回显凭据。
+- `token_secret_file` 与 `token_secret_env` 必选其一。拒绝未知 YAML 字段，不自动迁移配置。
+- 凭据只用隐藏输入、stdin 或当前用户私有文件。禁止把秘密值写入命令行。Unix 受管目录权限为 0700，文件为 0600。
 
-## Development Rules
+## 验证与交付
 
-- Preserve existing CLI compatibility unless a task explicitly asks for a
-  breaking change.
-- Prefer the existing flow: `cmd -> internal/pve service -> go-proxmox`.
-- Reuse the current `Backend`, `Guest`, and `Task` abstractions for tests.
-- Avoid adding controllers, repositories, use cases, policy engines, servers,
-  databases, or other platform-style layers.
-- `guest` supports read-only aggregation and constrained bulk lifecycle actions.
-  Bulk selection must be complete; use 1–8 workers and a default 20-target cap.
-- Keep `storage` commands read-only unless a future task explicitly changes the
-  scope.
-- Keep dangerous operations explicit and locally confirmed unless the user
-  explicitly supplies `--yes`.
-- Keep command output script-friendly: command results go to stdout; task IDs
-  and wait progress go to stderr.
-- Doctor commands must not print token secrets.
-- Doctor should prefer structured diagnostic rows over early returns so users
-  can see multiple failures in one run.
-
-## v3 Compatibility Rules
-
-- Do not rename or remove documented commands or flags in v3.x.
-- Do not change documented positional argument order or meaning in v3.x.
-- Do not rename, remove, or change the type of documented JSON/YAML fields in v3.x.
-  Native guest config values retain the PVE API types.
-- Adding new JSON/YAML fields is allowed.
-- Table output may be adjusted for readability, but command results must remain
-  on stdout.
-- Task IDs and wait progress must remain on stderr.
-- Dangerous operations must keep local confirmation unless explicit `--yes` is provided.
-
-## Documentation Rules
-
-- Keep README examples focused on daily usage: node list, guest list/get,
-  start, shutdown, reboot, and stop.
-- Put clone, config, resize, migrate, snapshot, delete, output formats, and
-  scripting details in `docs/usage.md`.
-- Keep `docs/guides/features.md` and `docs/guides/features-zh.md` synchronized with user-facing tool
-  capabilities. Whenever commands, flags, output contracts, safety behavior, or
-  supported workflows change, update both files in the same change.
-- Keep dangerous commands such as delete and snapshot rollback separate from
-  daily examples.
-- Before creating or pushing a release tag, update `CHANGELOG.md` with the new
-  version entry.
-- GitHub Release notes should be based on the matching version section in
-  `CHANGELOG.md`.
-
-## Security Rules
-
-- Never commit API token secrets or real credentials.
-- Config files use exactly one of `token_secret_file` or `token_secret_env`.
-  Reject unknown YAML fields; do not introduce automatic migration.
-- Credentials use hidden input, stdin or private owned files; never command-line
-  secret values. Managed directories are 0700 and files 0600 on Unix.
-- Never log raw API error bodies; they can echo submitted credentials.
-- Prefer examples that use placeholder endpoints, token IDs, and environment
-  variable names.
-
-## Validation and release
-
-Read the [validation guide](docs/agents/validation.md) before changing command output or preparing a release. See the [v3 contract](docs/guides/compatibility.md).
-
-## Common Commands
-
-```bash
-make fmt
-make go-check
-make go-test
-make go-build
-make check
-make test
-make test-race
-make build
-make docs-check
-```
-
-`go-check`, `go-test`, and `go-build` are the standard entries shared
-across Go repositories: `go-check` runs `go mod verify` plus `go vet`,
-while `go-test` and `go-build` alias the legacy `test` and `build`
-targets with their dedicated flags.
-
-For documentation-only changes, `git diff --check` is sufficient unless the
-task asks for broader validation.
-
-## v3 operation and API rules
-
-- All mutations emit structured results. Keep UPIDs on failed/unknown waits.
-- Use the SDK's configured HTTP client and capability interfaces; do not create
-  a second authentication/client stack or enable retries for mutations.
-- Waiting obeys Context cancellation and never cancels the remote task.
-- Disk remove only detaches attached disks; delete only accepts unused slots.
-  Test exact unlink HTTP parameters and verify volume retention/removal.
-- Snapshot dry-run is read-only; rollback requires a stopped VM and a known,
-  unlocked snapshot. Node power operations have no --wait and never stop guests.
-- Keep generated references synchronized with `make docs` / `make docs-check`.
-- New behavior needs command/service/HTTP/output tests at the appropriate layer.
-  Ordinary tests never depend on real credentials or a live PVE cluster.
+- 新行为按影响范围补充命令、服务、HTTP 或输出测试。常规测试不得依赖真实凭据或在线 PVE 集群。
+- 检查用 `make check`，测试用 `make test` 和 `make test-race`，构建用 `make build`。仅需格式化时用 `make fmt`。
+- 仅修改文档时执行 `git diff --check`。任务另有验证要求时一并执行。
+- 修改生成源后执行 `make docs`，核对输出，再执行 `make docs-check`。
+- 命令、选项、输出契约、安全行为或支持的流程变化时，同次更新[英文功能清单](docs/guides/features.md)和[中文功能清单](docs/guides/features-zh.md)。
+- 创建或推送发布标签前，先更新 [CHANGELOG.md](CHANGELOG.md) 的对应版本条目。
+- GitHub Release 说明以该版本的更新日志为准。
