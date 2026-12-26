@@ -91,12 +91,20 @@ Keep the tool small and predictable. Do not turn it into:
 
 ```bash
 make fmt
+make go-check
+make go-test
+make go-build
 make check
 make test
 make test-race
 make build
 make docs-check
 ```
+
+`go-check`, `go-test`, and `go-build` are the standard entries shared
+across Go repositories: `go-check` runs `go mod verify` plus `go vet`,
+while `go-test` and `go-build` alias the legacy `test` and `build`
+targets with their dedicated flags.
 
 For documentation-only changes, `git diff --check` is sufficient unless the
 task asks for broader validation.

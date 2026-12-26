@@ -7,13 +7,17 @@ BINDIR ?= $(PREFIX)/bin
 LDFLAGS := -ldflags "-s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)"
 GOENV := CGO_ENABLED=0
 SHA256SUM := $(shell command -v sha256sum >/dev/null 2>&1 && echo sha256sum || echo "shasum -a 256")
+GO ?= go
+GO_PACKAGES ?= ./...
 
-.PHONY: all build dist install uninstall fmt check test test-race docs docs-check completions completions-check validate clean help
+.PHONY: all build dist install uninstall fmt check test test-race docs docs-check completions completions-check validate clean help go-check go-test go-build
 
 all: fmt check test build docs-check
 
 build:
-	$(GOENV) go build $(LDFLAGS) -o bin/$(APP) ./main.go
+	$(GOENV) $(GO) build $(LDFLAGS) -o bin/$(APP) ./main.go
+
+go-build: build
 
 dist:
 	@mkdir -p dist
@@ -22,7 +26,7 @@ dist:
 			output="dist/$(APP)-$(VERSION)-$${goos}-$${goarch}"; \
 			if [ "$$goos" = "windows" ]; then output="$$output.exe"; fi; \
 			echo "Building $$output"; \
-			$(GOENV) GOOS=$$goos GOARCH=$$goarch go build $(LDFLAGS) -o "$$output" ./main.go; \
+			$(GOENV) GOOS=$$goos GOARCH=$$goarch $(GO) build $(LDFLAGS) -o "$$output" ./main.go; \
 			$(SHA256SUM) "$$output" > "$$output.sha256"; \
 		done; \
 	done
@@ -35,16 +39,21 @@ uninstall:
 	rm -f "$(DESTDIR)$(BINDIR)/$(APP)"
 
 fmt:
-	go fmt ./...
+	$(GO) fmt $(GO_PACKAGES)
 
-check:
-	go vet ./...
+go-check:
+	$(GO) mod verify
+	$(GO) vet $(GO_PACKAGES)
 
-test:
-	go test ./...
+check: go-check
+
+go-test:
+	$(GO) test $(GO_PACKAGES)
+
+test: go-test
 
 test-race:
-	go test -race ./...
+	$(GO) test -race $(GO_PACKAGES)
 
 clean:
 	rm -rf bin dist coverage.out
@@ -55,7 +64,7 @@ help:
 	@echo "make install - install binary"
 	@echo "make uninstall - remove installed binary"
 	@echo "make fmt    - format code"
-	@echo "make check  - run go vet"
+	@echo "make check  - verify modules and run go vet (alias of go-check)"
 	@echo "make test   - run tests"
 	@echo "make test-race - run tests with the race detector"
 	@echo "make docs   - regenerate command and schema references"
@@ -63,12 +72,15 @@ help:
 	@echo "make completions - generate shell scripts"
 	@echo "make validate - run the release gate"
 	@echo "make clean  - clean generated artifacts"
+	@echo "make go-check - verify modules then run go vet (superset of check)"
+	@echo "make go-test - run tests (alias of test)"
+	@echo "make go-build - build binary (alias of build)"
 
 docs:
-	go run ./scripts/docgen
+	$(GO) run ./scripts/docgen
 
 docs-check:
-	go run ./scripts/docgen -check
+	$(GO) run ./scripts/docgen -check
 
 completions: build
 	@mkdir -p dist/completions
