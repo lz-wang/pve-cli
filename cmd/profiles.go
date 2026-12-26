@@ -228,7 +228,11 @@ func profileQueryArgs(c *cli.Command, name string) []string {
 			}
 			switch value := flag.Get().(type) {
 			case bool:
-				args = append(args, "--"+names[0])
+				// Forward the resolved value in = form: a bare --name would
+				// always parse as true and invert an explicit =false
+				// request, while a separated "--name true" would leave the
+				// value behind as a positional argument.
+				args = append(args, "--"+names[0]+"="+strconv.FormatBool(value))
 			case []string:
 				for _, item := range value {
 					args = append(args, "--"+names[0], item)
