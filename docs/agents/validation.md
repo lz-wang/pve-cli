@@ -23,7 +23,23 @@
 ## 本地检查
 
 测试复用 `Backend`、`Guest` 和 `Task`。使用模拟后端或本地 HTTP 服务。
-`make go-check` 执行 `go mod verify` 和 `go vet`。`make go-test` 与 `make go-build` 分别沿用 `make test` 和 `make build` 的参数。
+
+1. 运行 `make help` 查看命令。首次开发可用 `make setup` 下载 Go 依赖。
+2. 运行 `make ci`。它依次执行 `ci-install`、`check`、`test` 和 `build`，生成 `bin/pve`。
+3. 运行 `make test-race docs-check coverage`，检查竞态、文档及 `coverage.out`。
+4. 安装 Bash、Zsh 和 Fish 后运行 `make completions-check`。
+
+`make go-check` 检查 gofmt、模块一致性、模块校验和及 go vet。只有 `make fmt` 和包含该目标的 `all`、`validate` 会修复格式。
+`make go-test` 与 `make go-build` 分别沿用 `make test` 和 `make build` 的参数。
+
+### 平台构建和报告
+
+- 用 `make version` 查看默认版本。用 `make build-os GOOS=linux GOARCH=amd64 VERSION=v3.4.0` 生成指定版本的二进制文件及 SHA-256。可用 `COMMIT`、`DATE` 指定构建信息。
+- 用相同参数运行 `make package-os`，将二进制文件和 LICENSE 打成 WebDAV 归档。Windows 需要 zip，其他系统使用 tar。进入 `dist/` 后核对校验文件。
+- `make dist` 构建 Linux、macOS 和 Windows 的 amd64、arm64 二进制文件及校验文件。以上命令只生成本地产物。
+- [Build](../../.github/workflows/build.yml) 保留推送和手动触发。分支推送与标签重复时跳过。发布使用指定的 v3 标签，核对 CHANGELOG、提交和六份二进制校验文件。GitHub Release 成功后更新 Homebrew。手动构建缺少新打包目标的历史标签时，使用工作流提交中的打包规则。
+- 仅主仓 main 推送通过独立任务用 OIDC 上传 Codecov 的 backend 报告。测试或报告生成失败会阻断构建。上传失败不阻断构建。只有上传成功后，构建通知才附 Codecov 链接。
+- [Pushover](../../.github/workflows/notify.yml) 汇总本轮耗时和必要阶段结果。普通构建只汇总测试与构建。发布还汇总 GitHub Release 和 Homebrew。缺少 `PUSHOVER_TOKEN` 或 `PUSHOVER_USER` 时跳过通知。
 
 ## 编写和发布文档
 

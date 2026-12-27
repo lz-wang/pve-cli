@@ -150,6 +150,8 @@ See [usage](../usage.md) for every command, flag, default and argument, and
   evidence only (`unknown` when not determinable).
 - Mock service, command, HTTP contract, JSON/YAML golden and race tests.
 - Generated command/schema references checked against source definitions.
+- Local CI, platform packaging and Go coverage. Main pushes use OIDC for
+  optional Codecov uploads. Pushover summaries include the current run attempt's duration.
 - Linux/macOS/Windows amd64/arm64 release builds, checksums, GitHub Release notes
   from Changelog and Homebrew formula publication.
 

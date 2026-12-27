@@ -103,6 +103,7 @@
   日志证据，无法判定时为 `unknown`。
 - Mock Service、命令、HTTP 契约、JSON/YAML Golden 和竞态测试。
 - 从源码生成命令/Schema 参考并检查同步。
+- 本地 CI、单平台打包和 Go 覆盖率。main 推送通过 OIDC 上传 Codecov 报告。Pushover 汇总本轮任务耗时。
 - Linux/macOS/Windows amd64/arm64 构建、校验和、基于 Changelog 的 GitHub Release 与 Homebrew Formula 发布。
 
 保持个人 HomeLab 范围：不提供常驻服务、Web UI、多用户控制平面、任意 REST 透传、定时备份策略或完整 HA/Ceph/SDN 管理。

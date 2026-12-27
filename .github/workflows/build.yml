@@ -11,10 +11,10 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.tag || '' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type != 'tag' && !inputs.tag }}
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   test:
@@ -23,43 +23,39 @@ jobs:
       version: ${{ steps.version.outputs.VERSION }}
       commit: ${{ steps.metadata.outputs.COMMIT }}
       date: ${{ steps.metadata.outputs.DATE }}
-      checkout_ref: ${{ steps.version.outputs.CHECKOUT_REF }}
+      revision: ${{ steps.metadata.outputs.REVISION }}
       is_release: ${{ steps.version.outputs.IS_RELEASE }}
       release_tag: ${{ steps.version.outputs.RELEASE_TAG }}
-      release_url: ${{ steps.version.outputs.RELEASE_URL }}
+      coverage_artifact: ${{ steps.coverage.outputs.artifact-id }}
       skip_run: ${{ steps.duplicate.outputs.SKIP_RUN }}
     steps:
       - name: Resolve build version
         id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
-            VERSION="${{ inputs.tag }}"
-            CHECKOUT_REF="${{ inputs.tag }}"
-            IS_RELEASE="true"
-            RELEASE_TAG="${{ inputs.tag }}"
-            RELEASE_URL="${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ inputs.tag }}"
-          elif [ "${{ github.ref_type }}" = "tag" ]; then
-            VERSION="${{ github.ref_name }}"
-            CHECKOUT_REF="${{ github.ref_name }}"
-            IS_RELEASE="true"
-            RELEASE_TAG="${{ github.ref_name }}"
-            RELEASE_URL="${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
-          else
-            COMMIT=$(echo "${{ github.sha }}" | cut -c1-7)
-            DATE=$(TZ=Asia/Shanghai date +%Y%m%d)
-            VERSION="dev-${DATE}-${COMMIT}"
-            CHECKOUT_REF="${{ github.sha }}"
-            IS_RELEASE="false"
-            RELEASE_TAG=""
-            RELEASE_URL=""
+          tag="$INPUT_TAG"
+          if [[ -z "$tag" && "$GITHUB_REF_TYPE" == tag ]]; then
+            tag="$GITHUB_REF_NAME"
           fi
-
+          if [[ -n "$tag" ]]; then
+            [[ "$tag" =~ ^v3[.][0-9]+[.][0-9]+([-+][0-9A-Za-z.+-]+)?$ ]] || {
+              echo "Expected a v3 release tag" >&2
+              exit 1
+            }
+            version="$tag"
+            ref="refs/tags/$tag"
+            release=true
+          else
+            version="dev-$(TZ=Asia/Shanghai date +%Y%m%d)-${GITHUB_SHA:0:7}"
+            ref="$GITHUB_SHA"
+            release=false
+          fi
           {
-            echo "VERSION=${VERSION}"
-            echo "CHECKOUT_REF=${CHECKOUT_REF}"
-            echo "IS_RELEASE=${IS_RELEASE}"
-            echo "RELEASE_TAG=${RELEASE_TAG}"
-            echo "RELEASE_URL=${RELEASE_URL}"
+            echo "VERSION=$version"
+            echo "CHECKOUT_REF=$ref"
+            echo "IS_RELEASE=$release"
+            echo "RELEASE_TAG=$tag"
           } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v6
@@ -70,7 +66,12 @@ jobs:
       - name: Resolve build metadata
         id: metadata
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "The checked-out commit differs from the push." >&2
+            exit 1
+          fi
           {
+            echo "REVISION=$(git rev-parse HEAD)"
             echo "COMMIT=$(git rev-parse --short HEAD)"
             echo "DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } >> "$GITHUB_OUTPUT"
@@ -80,7 +81,7 @@ jobs:
         run: |
           SKIP_RUN="false"
           if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "branch" ]; then
-            if git tag --points-at "${{ github.sha }}" | grep -q .; then
+            if [[ -n "$(git tag --points-at "$GITHUB_SHA")" ]]; then
               SKIP_RUN="true"
               echo "A tag points at this branch push commit; the tag workflow run will build and publish it."
             fi
@@ -90,9 +91,21 @@ jobs:
 
       - name: Set up Go
         if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Install dependencies
+        if: steps.duplicate.outputs.SKIP_RUN != 'true'
+        run: |
+          if grep -q '^ci-install:' Makefile; then
+            make ci-install
+          else
+            # Older v3 tags predate the CI targets.
+            go mod download
+          fi
+          git diff --exit-code -- go.mod go.sum
 
       - name: Verify v3 module and release notes
         if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
@@ -101,7 +114,6 @@ jobs:
         run: |
           test "$(go list -m)" = "github.com/lz-wang/pve-cli/v3"
           if [ -n "$RELEASE_TAG" ]; then
-            case "$RELEASE_TAG" in v3.*) ;; *) echo "Expected a v3 release tag" >&2; exit 1 ;; esac
             awk -v tag="$RELEASE_TAG" '$1 == "##" && $2 == tag { found = 1 } END { exit !found }' CHANGELOG.md
           fi
 
@@ -113,8 +125,8 @@ jobs:
         if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
         run: make check
 
-      - name: Run tests
-        if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
+      - name: Run tests without coverage outside main pushes
+        if: steps.duplicate.outputs.SKIP_RUN != 'true' && (github.event_name != 'push' || github.ref != 'refs/heads/main')
         run: make test
 
       - name: Run tests with race detector
@@ -127,6 +139,60 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y zsh fish
           make completions-check
+
+      - name: Generate backend coverage
+        if: steps.duplicate.outputs.SKIP_RUN != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: make coverage
+
+      - name: Save backend coverage
+        id: coverage
+        if: steps.duplicate.outputs.SKIP_RUN != 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'lz-wang/pve-cli'
+        uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: backend-coverage-${{ github.run_attempt }}
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 1
+
+  codecov:
+    name: Upload backend coverage
+    continue-on-error: true
+    needs: test
+    if: github.repository == 'lz-wang/pve-cli' && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.coverage_artifact != ''
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      coverage: ${{ steps.report.outputs.accepted }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.test.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v6
+        with:
+          artifact-ids: ${{ needs.test.outputs.coverage_artifact }}
+          merge-multiple: true
+
+      - run: test -s coverage.out
+      - name: Upload backend coverage
+        id: upload
+        uses: codecov/codecov-action@v7
+        with:
+          use_oidc: true
+          files: coverage.out
+          flags: backend
+          name: backend
+          disable_search: true
+          fail_ci_if_error: true
+        continue-on-error: true
+
+      - id: report
+        if: steps.upload.outcome == 'success'
+        run: echo "accepted=true" >> "$GITHUB_OUTPUT"
 
   build:
     runs-on: ubuntu-latest
@@ -163,48 +229,42 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.test.outputs.checkout_ref }}
+          ref: ${{ needs.test.outputs.revision }}
+          fetch-depth: ${{ inputs.tag && '0' || '1' }}
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
-          go-version-file: "go.mod"
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
 
-      - name: Build binary
+      - name: Build and package one platform
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           VERSION: ${{ needs.test.outputs.version }}
           COMMIT: ${{ needs.test.outputs.commit }}
           DATE: ${{ needs.test.outputs.date }}
+          WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
-          output="pve-${VERSION}-${GOOS}-${GOARCH}${{ matrix.suffix }}"
-          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.commit=${COMMIT} -X main.date=${DATE}" -o "${output}" ./main.go
-          sha256sum "${output}" > "${output}.sha256"
-          if [ "${GOOS}" = "linux" ] && [ "${GOARCH}" = "amd64" ]; then
-            ./"${output}" version -o json
-            for shell in bash zsh fish; do ./"${output}" completion "$shell" > "pve.${shell}"; done
-            bash -n pve.bash
+          if grep -q '^package-os:' Makefile; then
+            make package-os
+          else
+            # Manual builds of older tags use the dispatch workflow's packaging rules.
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            git show "$WORKFLOW_SHA:Makefile" > "$RUNNER_TEMP/packaging.mk"
+            make -f "$RUNNER_TEMP/packaging.mk" package-os
           fi
 
-      - name: Package WebDAV archive
-        shell: bash
+      - name: Smoke test Linux binary and completions
+        if: matrix.goos == 'linux' && matrix.goarch == 'amd64'
+        env:
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          set -euo pipefail
-          version="${{ needs.test.outputs.version }}"
-          name="pve_${version}_${{ matrix.goos }}_${{ matrix.goarch }}"
-          package_dir="release/${name}"
-          mkdir -p "${package_dir}"
-          cp "pve-${version}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}" "${package_dir}/pve${{ matrix.suffix }}"
-          cp LICENSE "${package_dir}/"
-          if [[ "${{ matrix.archive }}" == 'zip' ]]; then
-            archive="release/${name}.zip"
-            (cd "${package_dir}" && zip -qr "${GITHUB_WORKSPACE}/${archive}" .)
-          else
-            archive="release/${name}.tar.gz"
-            tar -C "${package_dir}" -czf "${archive}" .
-          fi
-          sha256sum "${archive}" > "${archive}.sha256"
+          output="dist/pve-${VERSION}-linux-amd64"
+          "$output" version -o json
+          for shell in bash zsh fish; do "$output" completion "$shell" > "pve.$shell"; done
+          bash -n pve.bash
 
       - name: Upload archive and checksum to WebDAV
         continue-on-error: true
@@ -215,27 +275,29 @@ jobs:
           webdav_password: ${{ secrets.WEBDAV_PASSWORD }}
           webdav_upload_path: "/Shares/github/${{ github.repository }}/${{ needs.test.outputs.version }}"
           files: |
-            release/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
-            release/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
+            dist/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
+            dist/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
 
       - name: Upload release artifact
         if: ${{ needs.test.outputs.is_release == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: pve-${{ needs.test.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}
           path: |
-            pve-${{ needs.test.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}
-            pve-${{ needs.test.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}.sha256
+            dist/pve-${{ needs.test.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}
+            dist/pve-${{ needs.test.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}.sha256
           if-no-files-found: error
 
   publish:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     needs: [test, build]
     if: ${{ needs.test.outputs.is_release == 'true' }}
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.test.outputs.checkout_ref }}
+          ref: ${{ needs.test.outputs.revision }}
 
       - name: Extract release notes from changelog
         env:
@@ -270,10 +332,28 @@ jobs:
           fi
 
       - name: Download release artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v6
         with:
+          pattern: pve-*
           path: release-assets
           merge-multiple: true
+
+      - name: Verify the tag and all six release binaries
+        working-directory: release-assets
+        env:
+          TAG: ${{ needs.test.outputs.release_tag }}
+          REVISION: ${{ needs.test.outputs.revision }}
+        run: |
+          git fetch --no-tags origin "refs/tags/$TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$REVISION"
+          for os in linux darwin windows; do
+            for arch in amd64 arm64; do
+              file="pve-$TAG-$os-$arch"
+              if [[ "$os" == windows ]]; then file="$file.exe"; fi
+              test -s "$file"
+              sha256sum -c "$file.sha256"
+            done
+          done
 
       - name: Create release and upload assets
         env:
@@ -284,7 +364,7 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes-file release-notes.md
           else
-            gh release create "$TAG" --title "$TAG" --notes-file release-notes.md
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file release-notes.md
           fi
           gh release upload "$TAG" release-assets/* LICENSE --clobber
 
@@ -295,7 +375,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ needs.test.outputs.checkout_ref }}
+          ref: ${{ needs.test.outputs.revision }}
 
       - name: Clone Homebrew tap
         env:
@@ -328,30 +408,22 @@ jobs:
           git push
 
   notify:
-    runs-on: ubuntu-latest
-    needs: [test, build, publish, publish_homebrew]
-    if: ${{ always() && needs.test.outputs.skip_run != 'true' }}
-    steps:
-      - name: Notify via Pushover
-        env:
-          PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
-          PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
-        run: |
-          MESSAGE=$(cat <<'EOF'
-          <b>pve 构建通知</b>
-          <u>测试结果</u>: ${{ needs.test.result == 'success' && '<font color="#00aa00"><b>success</b></font>' || format('<font color="#cc0000"><b>{0}</b></font>', needs.test.result) }}
-          <u>构建结果</u>: ${{ needs.build.result == 'success' && '<font color="#00aa00"><b>success</b></font>' || format('<font color="#cc0000"><b>{0}</b></font>', needs.build.result) }}
-          <u>发布结果</u>: ${{ needs.publish.result == 'success' && '<font color="#00aa00"><b>success</b></font>' || format('<font color="#666666"><b>{0}</b></font>', needs.publish.result) }}
-          <u>Homebrew结果</u>: ${{ needs.publish_homebrew.result == 'success' && '<font color="#00aa00"><b>success</b></font>' || format('<font color="#666666"><b>{0}</b></font>', needs.publish_homebrew.result) }}
-          <u>版本</u>: <font color="#0000ff">${{ needs.test.outputs.version || github.ref_name || inputs.tag }}</font>
-          <u>触发人</u>: <i>${{ github.actor }}</i>
-          ${{ needs.test.outputs.release_url && format('<a href="{0}">查看 Release</a>', needs.test.outputs.release_url) || '' }}
-          <a href="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}">查看运行详情</a>
-          EOF
-          )
-          curl -fsS https://api.pushover.net/1/messages.json \
-            --data-urlencode "token=${PUSHOVER_TOKEN}" \
-            --data-urlencode "user=${PUSHOVER_USER}" \
-            --data-urlencode "title=pve 构建通知" \
-            --data-urlencode "html=1" \
-            --data-urlencode "message=${MESSAGE}"
+    needs: [test, codecov, build, publish, publish_homebrew]
+    if: always() && needs.test.outputs.skip_run != 'true'
+    permissions:
+      actions: read
+    uses: ./.github/workflows/notify.yml
+    with:
+      phase: ${{ (inputs.tag || github.ref_type == 'tag') && 'release' || 'build' }}
+      version: ${{ needs.test.outputs.version }}
+      release_tag: ${{ needs.test.outputs.release_tag || inputs.tag }}
+      revision: ${{ needs.test.outputs.revision }}
+      coverage: ${{ needs.codecov.outputs.coverage == 'true' }}
+      results: >-
+        ${{ needs.test.outputs.is_release == 'true' &&
+          format('{{"测试":"{0}","构建":"{1}","发布":"{2}","Homebrew":"{3}"}}',
+            needs.test.result, needs.build.result, needs.publish.result, needs.publish_homebrew.result) ||
+          format('{{"测试":"{0}","构建":"{1}"}}', needs.test.result, needs.build.result) }}
+    secrets:
+      PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
+      PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
