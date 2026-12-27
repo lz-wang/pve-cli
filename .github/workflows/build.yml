@@ -486,6 +486,7 @@ jobs:
     if: always() && needs.test.outputs.skip_run != 'true'
     permissions:
       actions: read
+      contents: read
     uses: ./.github/workflows/notify.yml
     with:
       phase: ${{ (inputs.tag || github.ref_type == 'tag') && 'release' || 'build' }}
@@ -493,11 +494,10 @@ jobs:
       release_tag: ${{ needs.test.outputs.release_tag || inputs.tag }}
       revision: ${{ needs.test.outputs.revision }}
       coverage: ${{ needs.codecov.outputs.coverage == 'true' }}
+      optional_skips: ${{ needs.test.outputs.is_release != 'true' && '发布 Homebrew' || '' }}
       results: >-
-        ${{ needs.test.outputs.is_release == 'true' &&
-          format('{{"测试":"{0}","构建":"{1}","发布":"{2}","Homebrew":"{3}"}}',
-            needs.test.result, needs.build.result, needs.publish.result, needs.publish_homebrew.result) ||
-          format('{{"测试":"{0}","构建":"{1}"}}', needs.test.result, needs.build.result) }}
+        {"测试":"${{ needs.test.result }}","构建":"${{ needs.build.result }}",
+         "发布":"${{ needs.publish.result }}","Homebrew":"${{ needs.publish_homebrew.result }}"}
     secrets:
       PUSHOVER_TOKEN: ${{ secrets.PUSHOVER_TOKEN }}
       PUSHOVER_USER: ${{ secrets.PUSHOVER_USER }}
