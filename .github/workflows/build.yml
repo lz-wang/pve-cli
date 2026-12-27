@@ -90,11 +90,48 @@ jobs:
           echo "SKIP_RUN=${SKIP_RUN}" >> "$GITHUB_OUTPUT"
 
       - name: Set up Go
+        id: go
         if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache: false
+
+      - name: Restore Go modules
+        id: modules
+        if: steps.go.outcome == 'success'
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.go.outputs.GOMODCACHE }}
+          key: mod-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}
+
+      - name: Cache GoMod hit
+        if: steps.go.outcome == 'success' && steps.modules.outputs.cache-hit == 'true'
+        shell: bash
+        run: echo 'GoMod hit' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache GoMod miss
+        if: steps.go.outcome == 'success' && steps.modules.outputs.cache-hit != 'true'
+        shell: bash
+        run: echo 'GoMod miss' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Restore Go build cache
+        id: compiled
+        if: steps.go.outcome == 'success'
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: build-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}-test
+
+      - name: Cache Go hit
+        if: steps.go.outcome == 'success' && steps.compiled.outputs.cache-hit == 'true'
+        shell: bash
+        run: echo 'Go hit' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache Go miss
+        if: steps.go.outcome == 'success' && steps.compiled.outputs.cache-hit != 'true'
+        shell: bash
+        run: echo 'Go miss' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install dependencies
         if: steps.duplicate.outputs.SKIP_RUN != 'true'
@@ -136,8 +173,10 @@ jobs:
       - name: Validate Bash Zsh and Fish completions
         if: ${{ steps.duplicate.outputs.SKIP_RUN != 'true' }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y zsh fish
+          if ! command -v zsh >/dev/null || ! command -v fish >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install --no-install-recommends -y zsh fish
+          fi
           make completions-check
 
       - name: Generate backend coverage
@@ -233,10 +272,45 @@ jobs:
           fetch-depth: ${{ inputs.tag && '0' || '1' }}
 
       - name: Set up Go
+        id: go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-          cache-dependency-path: go.sum
+          cache: false
+
+      - name: Restore Go modules
+        id: modules
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ steps.go.outputs.GOMODCACHE }}
+          key: mod-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}
+
+      - name: Cache GoMod hit
+        if: steps.modules.outputs.cache-hit == 'true'
+        shell: bash
+        run: echo 'GoMod hit' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache GoMod miss
+        if: steps.modules.outputs.cache-hit != 'true'
+        shell: bash
+        run: echo 'GoMod miss' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Restore Go build cache
+        id: compiled
+        uses: actions/cache@v6
+        with:
+          path: ${{ steps.go.outputs.GOCACHE }}
+          key: build-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.mod', 'go.sum') }}-cross-${{ matrix.goos }}-${{ matrix.goarch }}
+
+      - name: Cache Go hit
+        if: steps.compiled.outputs.cache-hit == 'true'
+        shell: bash
+        run: echo 'Go hit' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cache Go miss
+        if: steps.compiled.outputs.cache-hit != 'true'
+        shell: bash
+        run: echo 'Go miss' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build and package one platform
         env:
