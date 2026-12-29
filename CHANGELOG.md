@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## v3.5.0 - 2026-12-29
+
+- Preserve commas in VM and LXC configuration values. Repeat `--set` for separate keys. Preview native configuration changes with `--dry-run`.
+- List node disks and partitions. Read SMART data through the PVE API. Locate host filesystems and check available space over SSH.
+- Inspect LXC ID maps and compare them with live mappings. Create or update one host directory with explicit ownership and mount checks.
+- List and check LXC mount points. Add, edit or remove directory bindings on stopped containers with `--transport ssh`. Removal preserves host data.
+- Preview host changes before confirmation. Check the configuration digest and verify the result after each bind change. The CLI never falls back to SSH automatically.
+- Check SSH prerequisites with `doctor --ssh`. Host operations require a node-bound SSH profile and Python 3. Writes require root and a dedicated data mount for directory creation, updates and bind sources.
+- Report bind exclusions in backup audits, including explicit `volume=/path` sources. Back up bind data separately.
+- Fix boolean flag forwarding for multi-profile queries. Build with Go 1.27 and urfave/cli v3.
+- This release uses the MIT + NO CLAUDE License (MITNC-1.0). See LICENSE for the terms.
+
 ## v3.4.0 - 2026-12-22
 
 - Inspect guest tasks with `operation inspect`. Compare the task result with current guest state without a retry.
