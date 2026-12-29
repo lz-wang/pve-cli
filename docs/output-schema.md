@@ -41,6 +41,77 @@ The following reference is generated from the actual output structs.
 
 <!-- GENERATED_REFERENCE -->
 
+## ChangePlan
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `operation` | `string` | no |
+| `node` | `string` | no |
+| `vmid` | `int` | yes |
+| `path` | `string` | yes |
+| `transport` | `string` | no |
+| `activation` | `string` | no |
+| `dry_run` | `bool` | no |
+| `applicable` | `bool` | no |
+| `changed` | `bool` | no |
+| `changes` | `[]output.Change` | no |
+| `warnings` | `[]string` | yes |
+| `status` | `string` | no |
+
+## Change
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `key` | `string` | no |
+| `before` | `interface {}` | no |
+| `after` | `interface {}` | no |
+
+## HostDisk
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `node` | `string` | no |
+| `devpath` | `string` | no |
+| `parent` | `string` | no |
+| `type` | `string` | no |
+| `size` | `uint64` | no |
+| `model` | `string` | no |
+| `health` | `string` | no |
+| `used` | `string` | no |
+
+## HostSMART
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `node` | `string` | no |
+| `device` | `string` | no |
+| `health` | `string` | no |
+| `type` | `string` | no |
+| `attributes` | `[]map[string]interface {}` | no |
+| `text` | `string` | no |
+
+## Filesystem
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `node` | `string` | no |
+| `path` | `string` | no |
+| `exists` | `bool` | no |
+| `resolved_parent` | `string` | no |
+| `source` | `string` | no |
+| `mountpoint` | `string` | no |
+| `fstype` | `string` | no |
+| `uuid` | `string` | no |
+| `size` | `uint64` | no |
+| `available` | `uint64` | no |
+| `used` | `uint64` | no |
+| `read_only` | `bool` | no |
+| `is_root_filesystem` | `bool` | no |
+| `uid` | `int` | no |
+| `gid` | `int` | no |
+| `mode` | `string` | no |
+| `kind` | `string` | no |
+
 ## Inspection
 
 | Field | Go / wire value type | May be omitted |

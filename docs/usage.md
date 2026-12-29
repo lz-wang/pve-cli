@@ -1911,6 +1911,59 @@ pve lxc delete VMID
 | `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 | `--name` | --name string exact guest name (including numeric names) |
 
+### `pve node disk ls`
+
+List physical disks via API
+
+```text
+pve node disk ls
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--partitions` | --partitions include partitions |
+
+### `pve node disk smart`
+
+Read disk SMART data via API
+
+```text
+pve node disk smart DEVICE
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
+### `pve node filesystem ls`
+
+List mounted filesystems over SSH
+
+```text
+pve node filesystem ls
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
+### `pve node filesystem get`
+
+Locate a path or its nearest existing parent over SSH
+
+```text
+pve node filesystem get PATH
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
 ### `pve node maintenance`
 
 Check maintenance risks and compare recovery with a baseline
