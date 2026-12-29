@@ -2,7 +2,11 @@
 
 ## Unreleased
 
+## v3.5.1 - 2026-12-29
+
 - Treat completed PVE tasks with a warning count as successful. Preserve the warning in wait results and task queries.
+- Include completed tasks with warnings in `task ls --status ok`. Keep conflicting evidence visible as an unknown outcome in `operation inspect`.
+- Add the English [pve-cli skill](https://github.com/lz-wang/pve-cli/tree/v3.5.1/skills/pve-cli) with guidance on guest operations, storage, recovery, and task tracking. The skill requires explicit approval for irreversible PVE changes.
 
 ## v3.5.0 - 2026-12-29
 
