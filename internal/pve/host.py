@@ -129,6 +129,8 @@ def directory(a):
     if a['VMID'] and identity(a['VMID']) != a['Identity']:
         sys.exit(43)
     if a['Create']:
+        if a['Exists']:
+            sys.exit(43)
         name = os.path.basename(a['Path'])
         os.mkdir(name, 0o700, dir_fd=fd)
         fd = os.open(name, os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)

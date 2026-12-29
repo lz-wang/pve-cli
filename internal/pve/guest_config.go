@@ -86,7 +86,7 @@ func (s *GuestService) PreviewConfig(ctx context.Context, id int, node string, v
 	}
 	for _, k := range slices.Sorted(maps.Keys(values)) {
 		var before, after any = cfg[k], values[k]
-		if sensitiveConfigKey(k) || strings.Contains(strings.ToLower(k), "keydata") {
+		if sensitiveConfigKey(k) || strings.Contains(strings.ToLower(k), "keydata") || k == "args" || k == "lxc.environment" || k == "sshkeys" || k == "ssh-public-keys" {
 			before, after = redactedPlaceholder, redactedPlaceholder
 		} else if before != nil && fmt.Sprint(before) == values[k] {
 			continue

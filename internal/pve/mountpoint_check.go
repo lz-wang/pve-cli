@@ -2,6 +2,7 @@ package pve
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -50,7 +51,11 @@ func (h Host) CheckMounts(ctx context.Context, mounts []output.Mountpoint, o Mou
 		}
 		f, e := h.Stat(ctx, m.Source)
 		if e != nil {
-			add("SOURCE", "UNKNOWN", e.Error())
+			if errors.Is(e, ErrInvalid) || errors.Is(e, ErrConflict) {
+				add("SOURCE", "FAIL", e.Error())
+			} else {
+				add("SOURCE", "UNKNOWN", e.Error())
+			}
 			continue
 		}
 		test("SOURCE", f.Exists && f.Kind == "directory", m.Source)
@@ -62,7 +67,7 @@ func (h Host) CheckMounts(ctx context.Context, mounts []output.Mountpoint, o Mou
 			test("UUID", f.UUID == o.UUID, f.UUID)
 		}
 		test("WRITABLE", m.ReadOnly || !f.ReadOnly, fmt.Sprintf("host ro=%t, bind ro=%t", f.ReadOnly, m.ReadOnly))
-		if !f.Exists {
+		if !f.Exists || f.Kind != "directory" {
 			continue
 		}
 		if o.UID >= 0 {

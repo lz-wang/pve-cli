@@ -207,7 +207,12 @@ func backupConfigFindings(cfg map[string]any) []string {
 		if !guestDiskKey.MatchString(key) {
 			continue
 		}
-		volume := strings.SplitN(value, ",", 2)[0]
+		volume := strings.TrimPrefix(strings.SplitN(value, ",", 2)[0], "volume=")
+		if mpKey.MatchString(key) {
+			if mp := parseMount(0, key, value); mp.Source != "" {
+				volume = mp.Source
+			}
+		}
 		if strings.HasPrefix(volume, "/") {
 			findings = append(findings, key+": host path or device is outside archive protection")
 			continue

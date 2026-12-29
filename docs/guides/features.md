@@ -22,7 +22,7 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 - Repeat `--set` for each key. VM and LXC configuration values retain commas. Use `--dry-run` to preview changes.
 - Read physical disks, partitions and SMART data via API. Locate host filesystems and inspect free space over SSH.
 - Create or update a single data directory with explicit mount and identity checks.
-- Inspect LXC ID ranges. Map container IDs to host ownership. Check live bindings and backup exclusions.
+- Inspect LXC ID ranges. Map container IDs to host ownership. Check live bindings and backup exclusions. Backup audits also recognize explicit `volume=/path` sources.
 - Use `lxc mountpoint` for stopped-container bind changes over explicit SSH. Preview, confirm and verify each change.
 - Check host prerequisites with `doctor --ssh`. The probe does not test write access.
 

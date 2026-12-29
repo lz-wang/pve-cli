@@ -52,7 +52,7 @@ with patch('os.geteuid',return_value=0), patch('__main__.walk',return_value=(8,a
 with patch('__main__.checked_path',return_value=5), patch('os.mkdir') as mkdir, \
      patch('os.open',return_value=6), patch.object(os,'O_DIRECTORY',0,create=True), patch.object(os,'O_NOFOLLOW',0,create=True), patch('__main__.mount_id',return_value=3), \
      patch('os.fchown',create=True) as owner, patch('os.fchmod',create=True) as mode:
-    assert directory(dict(a, Create=True,VMID=0,UID=100101,GID=100102,Mode='0700'))
+    assert directory(dict(a, Create=True,Exists=False,VMID=0,UID=100101,GID=100102,Mode='0700'))
     mkdir.assert_called_once_with('app',0o700,dir_fd=5)
     owner.assert_called_once_with(6,100101,100102)
     mode.assert_called_once_with(6,0o700)

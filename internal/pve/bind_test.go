@@ -229,3 +229,10 @@ func TestBindHintOnlyForHostPaths(t *testing.T) {
 		}
 	}
 }
+
+func TestNamedBindOutsideArchive(t *testing.T) {
+	findings := backupConfigFindings(map[string]any{"mp1": "volume=/mnt/data/app,mp=/app,backup=1"})
+	if len(findings) != 1 || !strings.Contains(findings[0], "outside archive") {
+		t.Fatal(findings)
+	}
+}
