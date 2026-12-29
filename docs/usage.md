@@ -527,7 +527,7 @@ PVE resources or prints tokens.
 
 ## Multiple profiles
 
-Only `status`, `check`, `guest ls`, `storage usage` and `task ls`
+`status`, `check`, `guest ls`, `storage usage`, `task ls`, and `backup audit`
 accept `--all-profiles` or repeatable/comma-separated `--profiles`.
 These options cannot combine with `--profile`.
 Use `--workers 1..8` to limit concurrent profile queries (default 4).
@@ -537,12 +537,28 @@ Each result contains `profile`, `complete`, `data` and an optional error.
 Guest identity is the enclosing profile plus node, kind and VMID.
 A failed query retains other results and returns nonzero.
 Failed health checks also mark the profile result incomplete.
-Table output groups the existing tables under profile headings.
 Without an explicit output format, multi-profile output uses tables.
 Single-profile output and profile defaults remain unchanged.
 
+`status` groups profiles by resource. Other commands group tables by profile.
+The first table shows nodes, CPU usage, memory in GiB, memory usage, and uptime.
+The second table shows guest and backup counts for each profile.
+The storage table omits repeated profile and node names within each group.
+
+The summary above the tables lists incomplete profiles.
+`PARTIAL` means that some queries failed. Counts include only observed resources.
+A storage query failure can also affect backup counts.
+`FAILED` means that the profile query failed or the node inventory was unavailable.
+Use `-o json` or `-o yaml` for full error details when the table shows `…`.
+A dash means no value is available. A zero indicates a measured value or a known empty count.
+
+In a terminal, usage appears yellow from 80% and red from 90%.
+These colors do not affect health checks or exit codes.
+Set `NO_COLOR=1` to disable color. Pipes and files receive plain text.
+
 ```bash
 pve status --all-profiles
+pve status --profiles primary,secondary
 pve guest ls --profiles primary,secondary --type lxc -o json
 pve check --all-profiles --strict
 ```

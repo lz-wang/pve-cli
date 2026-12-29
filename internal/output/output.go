@@ -1263,6 +1263,10 @@ func FormatBytes(n uint64) string {
 }
 
 func FormatUptime(seconds uint64) string {
+	return formatUptime(seconds, "")
+}
+
+func formatUptime(seconds uint64, separator string) string {
 	if seconds == 0 {
 		return "-"
 	}
@@ -1283,7 +1287,7 @@ func FormatUptime(seconds uint64) string {
 	if mins > 0 || len(parts) == 0 {
 		parts = append(parts, fmt.Sprintf("%dm", mins))
 	}
-	return strings.Join(parts, "")
+	return strings.Join(parts, separator)
 }
 
 func empty(value string) string {

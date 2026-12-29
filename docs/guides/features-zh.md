@@ -94,7 +94,10 @@
 - 统一 submitted/succeeded/failed/unknown 操作状态，保留可恢复 UPID，等待受 Context 控制，非幂等请求不自动重复提交。
 - Doctor 检查本地配置、凭据和 API 连通性，不输出秘密。
 - 健康检查覆盖节点状态、CPU/内存阈值、存储 Warn/Fail 阈值及标签来宾的备份时效与最近时间；不可访问时为 unknown，严格模式将 warning/unknown 视为失败。
-- Status 聚合节点/来宾/存储/备份，提供 complete/component_errors、已观测数量及 PARTIAL 表格标记。
+- `status` 提供已观测数量、`complete` 和 `component_errors`。
+  使用 `--all-profiles` 或 `--profiles` 时，按节点、来宾与备份、存储分表对比各个 profile。
+  顶部汇总部分成功（`PARTIAL`）和失败（`FAILED`）的 profile，缺失值显示为 `-`。
+  终端中使用率达到 80% 时显示黄色，达到 90% 时显示红色。
 
 ## 契约与交付
 

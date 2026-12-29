@@ -6,6 +6,7 @@ require (
 	github.com/luthermonson/go-proxmox v0.8.1
 	github.com/urfave/cli/v3 v3.16.3
 	golang.org/x/term v0.40.0
+	golang.org/x/text v0.44.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

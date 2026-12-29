@@ -135,8 +135,10 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 - Health checks cover node state, CPU/memory thresholds, storage warn/fail
   thresholds and tagged backup freshness with a structured latest timestamp.
   Inaccessible checks are unknown; strict mode fails on warning/unknown results.
-- Status aggregates nodes/guests/storage/backups with complete/component_errors,
-  observed counts and a PARTIAL table indicator for incomplete reports.
+- `status` reports observed counts, `complete`, and `component_errors`.
+  With `--all-profiles` or `--profiles`, the tables compare nodes, guests, backups, and storage across profiles.
+  The summary lists `PARTIAL` and `FAILED` profiles first. Dashes indicate unavailable values.
+  Terminal colors highlight usage from 80% in yellow and from 90% in red.
 
 ## Contracts and delivery
 

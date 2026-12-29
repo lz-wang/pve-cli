@@ -174,6 +174,9 @@ func wrapProfileQuery(command *cli.Command, path string, rebuild func() *cli.Com
 			}
 		}
 		err = output.Write(c.Root().Writer, format, report, func(w io.Writer) error {
+			if path == "status" {
+				return renderProfileStatus(w, report.Results)
+			}
 			for _, row := range report.Results {
 				if _, e := fmt.Fprintf(w, "PROFILE %s (complete=%t)\n", row.Profile, row.Complete); e != nil {
 					return e
@@ -249,17 +252,31 @@ func profileQueryArgs(c *cli.Command, name string) []string {
 	return append(args, c.Args().Slice()...)
 }
 
+func renderProfileStatus(w io.Writer, results []output.ProfileResult) error {
+	rows := make([]output.ProfileStatus, len(results))
+	for i, result := range results {
+		rows[i].Profile = result.Profile
+		rows[i].Error = result.Error
+		if result.Data == nil {
+			continue
+		}
+		data, err := json.Marshal(result.Data)
+		if err != nil {
+			return err
+		}
+		if err := json.Unmarshal(data, &rows[i].Report); err != nil {
+			return err
+		}
+	}
+	return output.WriteProfileStatusTable(w, rows)
+}
+
 func renderProfileData(w io.Writer, path string, data any) error {
 	b, err := json.Marshal(data)
 	if err != nil {
 		return err
 	}
 	switch path {
-	case "status":
-		var v output.StatusReport
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteStatusReport(w, "table", v)
-		}
 	case "check":
 		var v []output.CheckRow
 		if err = json.Unmarshal(b, &v); err == nil {

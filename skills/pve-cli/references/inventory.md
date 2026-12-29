@@ -33,6 +33,8 @@ Regular SSH connections can record a new host key locally. Verify its fingerprin
 ## Inspect resources and health
 
 ```sh
+pve status --all-profiles
+pve status --profiles lab,dr
 pve status --all-profiles -o json
 pve guest ls --profiles lab,dr --type lxc -o json
 pve storage usage --profiles lab,dr -o json
@@ -45,6 +47,8 @@ pve --profile lab firewall status --node node-a --scope node -o json
 ```
 
 Use multiple profiles only for supported queries within the requested scope. Identify guests by profile, node, type, and VMID. Count shared storage only once. Check `complete`, component errors, and each profile's result. Missing observations do not imply zero usage.
+
+Use the multi-profile `status` tables to compare nodes, guests, backups, and storage. Check the summary for `PARTIAL` or `FAILED` profiles first. Treat partial counts as observations only. A storage query failure can also limit backup coverage. A dash indicates an unavailable value. Use JSON or YAML for scripts and full error details.
 
 Use `doctor` for connectivity, `status` for an overview, and `check` for health thresholds. Strict checks can fail on warnings or unknown results. Use `storage` for registered PVE pools. Use `node filesystem` for host mounts.
 
