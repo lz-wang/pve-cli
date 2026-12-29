@@ -490,6 +490,29 @@ scripts; table layout can change. Exit codes: 0 success, 1 confirmed operation
 or strict-health failure, 2 argument/configuration error, 3 API access failure,
 4 missing/ambiguous/conflicting target, 5 unknown final outcome.
 
+## Reading terminal tables
+
+Tables use the terminal width. Pipes and files use a layout for 80 columns.
+On narrow screens, look below each row for extra fields. Long identifiers and
+paths stay intact and can wrap in the terminal. An empty list shows a message.
+Use JSON or YAML for scripts.
+
+Guest lists show memory as used/maximum in GiB. The CPU column shows usage.
+The vCPU column shows the allocated count. On narrow screens, a second table
+shows CPU usage, uptime, and tags. Match rows by profile, node, kind, and VMID.
+An unavailable LXC metric appears as `-`. When storage capacity is unknown,
+the capacity and usage fields also show `-`. A measured zero remains visible.
+
+`task ls` shows UTC times and the full UPID below each task. For a single day,
+the heading gives the date. A successful task can include a warning count.
+`storage content ls` and `backup ls` show the full volume ID below each row.
+`backup audit` lists excluded disks per guest and shows common limitations once.
+`check` shows the counts by status and lists problems first.
+
+In a terminal, usage appears yellow from 80% and red from 90%.
+These colors do not affect health checks or exit codes.
+Set `NO_COLOR=1` to disable color. Pipes and files receive plain text.
+
 ## Health and node maintenance
 
 ```bash
@@ -538,9 +561,11 @@ Guest identity is the enclosing profile plus node, kind and VMID.
 A failed query retains other results and returns nonzero.
 Failed health checks also mark the profile result incomplete.
 Without an explicit output format, multi-profile output uses tables.
-Single-profile output and profile defaults remain unchanged.
+Each table combines results across profiles. The profile column identifies
+the source. Query errors and incomplete results appear above the tables.
+A single profile still uses its configured output format by default.
 
-`status` groups profiles by resource. Other commands group tables by profile.
+`status` groups both single-profile and multi-profile results by resource.
 The first table shows nodes, CPU usage, memory in GiB, memory usage, and uptime.
 The second table shows guest and backup counts for each profile.
 The storage table omits repeated profile and node names within each group.
@@ -551,10 +576,6 @@ A storage query failure can also affect backup counts.
 `FAILED` means that the profile query failed or the node inventory was unavailable.
 Use `-o json` or `-o yaml` for full error details when the table shows `…`.
 A dash means no value is available. A zero indicates a measured value or a known empty count.
-
-In a terminal, usage appears yellow from 80% and red from 90%.
-These colors do not affect health checks or exit codes.
-Set `NO_COLOR=1` to disable color. Pipes and files receive plain text.
 
 ```bash
 pve status --all-profiles

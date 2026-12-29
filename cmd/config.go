@@ -3,11 +3,9 @@ package cmd
 import (
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
 	"time"
 
 	"context"
@@ -122,7 +120,7 @@ func newConfigShowCommand(deps Dependencies) *cli.Command {
 			if err := output.WriteConfigProfiles(c.Root().Writer, rows); err != nil {
 				return err
 			}
-			return writeConfigPath(c.Root().Writer, path)
+			return output.WriteConfigPath(c.Root().Writer, path)
 		},
 	}
 }
@@ -201,13 +199,4 @@ func configProfileNames(cfg *config.Config) []string {
 	}
 	sort.Strings(names)
 	return names
-}
-
-func writeConfigPath(w io.Writer, path string) error {
-	displayPath := strings.NewReplacer(
-		"\r", "\\r", "\n", "\\n", "\u0085", "\\u0085",
-		"\u2028", "\\u2028", "\u2029", "\\u2029",
-	).Replace(path)
-	_, err := fmt.Fprintf(w, "Config file: %s\n", displayPath)
-	return err
 }

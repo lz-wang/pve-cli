@@ -1,10 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-	"text/tabwriter"
-)
+import "io"
 
 // WorkflowStageResult is one stage of a composed workflow. Status is one of
 // succeeded, skipped, failed, partial, warning, unknown — every stage keeps
@@ -34,15 +30,14 @@ type WorkflowResult struct {
 
 func WriteWorkflowResult(w io.Writer, format string, result WorkflowResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "STAGE\tSTATUS\tTASK\tDETAIL"); err != nil {
+		t := grid("STAGE", "STATUS", "DETAIL")
+		for _, s := range result.Stages {
+			t.row(s.Stage, s.Status, s.Detail)
+			t.note(s.Task)
+		}
+		if err := summary(w, "WORKFLOW", singleLine(result.Status)); err != nil {
 			return err
 		}
-		for _, stage := range result.Stages {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", stage.Stage, stage.Status, empty(stage.Task), empty(stage.Detail)); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "stages", "DETAIL")
 	})
 }

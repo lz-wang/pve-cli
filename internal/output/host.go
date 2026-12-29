@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 )
 
 type HostDisk struct {
@@ -51,27 +50,18 @@ type Filesystem struct {
 
 func WriteRows(w io.Writer, format string, data any, header string, rows [][]any) error {
 	return Write(w, format, data, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 2, 2, ' ', 0)
-		fmt.Fprintln(tw, strings.ReplaceAll(header, " ", "\t"))
-		for _, row := range rows {
-			for i, v := range row {
-				if i != 0 {
-					fmt.Fprint(tw, "\t")
-				}
-				s := fmt.Sprint(v)
-				if s == "" {
-					s = "-"
-				}
-				fmt.Fprint(tw, strings.Map(func(r rune) rune {
-					if r < 32 || r == 127 {
-						return ' '
-					}
-					return r
-				}, s))
-			}
-			fmt.Fprintln(tw)
+		labels := strings.Fields(header)
+		if len(labels) == 0 {
+			return fmt.Errorf("empty table header")
 		}
-		return tw.Flush()
+		t := grid(labels...)
+		for _, row := range rows {
+			if len(row) != len(t.columns) {
+				return fmt.Errorf("expected %d table fields, got %d", len(t.columns), len(row))
+			}
+			t.row(row...)
+		}
+		return t.print(w, "entries", "DETAILS", "DETAIL", "MODEL", "UUID", "RESOLVED", "SOURCE", "TARGET")
 	})
 }
 

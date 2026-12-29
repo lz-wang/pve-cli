@@ -150,7 +150,7 @@ func AuditBackups(ctx context.Context, b BackupAuditBackend, o BackupAuditOption
 				default:
 					row.Status = "recent_candidate"
 				}
-				row.Findings = append(row.Findings, "archive identity and application consistency are unverified", "off-host copy and restore-test evidence are unavailable")
+				row.Findings = append(row.Findings, output.AuditIdentity, output.AuditRecovery)
 				r.Rows = append(r.Rows, row)
 			}
 		}

@@ -48,7 +48,11 @@ pve --profile lab firewall status --node node-a --scope node -o json
 
 Use multiple profiles only for supported queries within the requested scope. Identify guests by profile, node, type, and VMID. Count shared storage only once. Check `complete`, component errors, and each profile's result. Missing observations do not imply zero usage.
 
-Use the multi-profile `status` tables to compare nodes, guests, backups, and storage. Check the summary for `PARTIAL` or `FAILED` profiles first. Treat partial counts as observations only. A storage query failure can also limit backup coverage. A dash indicates an unavailable value. Use JSON or YAML for scripts and full error details.
+Use `status` to compare nodes, guests, backups, and storage. Check the summary for `PARTIAL` or `FAILED` profiles first. Treat partial counts as observations only. A storage query failure can also limit backup coverage. A dash indicates an unavailable value. Use JSON or YAML for scripts and full error details.
+
+The tables for `status`, `check`, `guest ls`, `storage usage`, `task ls`, and `backup audit` combine results across profiles. Check notices above the rows. Read extra fields below each row or in a second guest table on narrow screens. The task list uses UTC and shows the full UPID. A successful task can have warnings. Backup audits show shared limitations once. Review each guest's exclusions separately.
+
+For LXC lists and details, check `cpu_missing` and `mem_missing` before using numeric values. A true flag means the API omitted that metric. Read CPU as a fraction and memory in bytes. Treat storage `total=0` as unknown capacity. Tables show a dash for missing metrics. Set `NO_COLOR=1` for plain terminal output.
 
 Use `doctor` for connectivity, `status` for an overview, and `check` for health thresholds. Strict checks can fail on warnings or unknown results. Use `storage` for registered PVE pools. Use `node filesystem` for host mounts.
 

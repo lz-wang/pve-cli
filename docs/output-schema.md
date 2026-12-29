@@ -35,6 +35,12 @@ are grouped by name and also appear as issue rows. Counts in such reports are
 observed counts, not authoritative cluster totals. Unknown resource capacity
 must not be interpreted as an actual zero-percent utilization.
 
+For LXC lists and details, `cpu` is a fraction and `mem` is in bytes.
+If PVE omits a metric, the numeric field keeps its zero default.
+The corresponding optional flag is then `cpu_missing=true` or `mem_missing=true`.
+A measured zero has no missing flag. For storage, `total=0` indicates unknown
+capacity. Do not use `used_fraction` as a measurement in that case.
+
 Guest configuration uses a dynamic `config` object containing native API keys.
 Values retain original JSON types, including numeric strings. Credential-key
 values are `[REDACTED]`. Other documented row types have stable field names and
@@ -353,6 +359,8 @@ and unknown. An unknown outcome requires a new state check.
 | `node` | `string` | no |
 | `status` | `string` | no |
 | `cpus` | `int` | no |
+| `cpu_missing` | `bool` | yes |
+| `mem_missing` | `bool` | yes |
 | `cpu` | `float64` | no |
 | `mem` | `uint64` | no |
 | `max_mem` | `uint64` | no |

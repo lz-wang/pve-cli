@@ -43,6 +43,9 @@
 - 可执行文件为 `pve`，Go Module 为 `github.com/lz-wang/pve-cli/v3`，使用 urfave/cli/v3。
 - 帮助按 Dashboard、Guests、Infrastructure、Local 分组。
 - 各命令支持表格、JSON/YAML 结果；stdout 输出结果，stderr 输出进度及 UPID。
+- 表格按终端宽度调整布局，完整保留 UPID、卷 ID 和路径。设置 `NO_COLOR=1` 可关闭颜色。管道和文件输出为纯文本。
+- 多 profile 查询按资源合并展示。健康检查优先列出问题。备份审计按来宾列出排除的磁盘，共同限制只显示一次。任务列表显示 UTC 时间和警告数。
+- LXC 列表和详情显示实时 CPU 与内存用量。表格用 `-` 区分缺失的指标、未知的存储容量与实测零值。
 - 全局配置路径、Profile、API 超时、TLS 和详细日志选项；本地异步等待。
 - `config ls/show/add/set/use`、引导配置、隐藏 Token 输入、当前 Profile 选择、独立凭据文件和环境变量引用；show 仅显示引用与绝对配置路径。
 - 严格 YAML Schema；仅允许一个凭据源；Unix 凭据文件须私有且属于当前用户；采用原子写入和私有目录。

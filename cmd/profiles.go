@@ -177,22 +177,7 @@ func wrapProfileQuery(command *cli.Command, path string, rebuild func() *cli.Com
 			if path == "status" {
 				return renderProfileStatus(w, report.Results)
 			}
-			for _, row := range report.Results {
-				if _, e := fmt.Fprintf(w, "PROFILE %s (complete=%t)\n", row.Profile, row.Complete); e != nil {
-					return e
-				}
-				if row.Data != nil {
-					if e := renderProfileData(w, path, row.Data); e != nil {
-						return e
-					}
-				}
-				if row.Error != "" {
-					if _, e := fmt.Fprintln(w, "ERROR:", row.Error); e != nil {
-						return e
-					}
-				}
-			}
-			return nil
+			return output.WriteProfileLists(w, path, report.Results)
 		})
 		if err != nil {
 			return err
@@ -269,43 +254,6 @@ func renderProfileStatus(w io.Writer, results []output.ProfileResult) error {
 		}
 	}
 	return output.WriteProfileStatusTable(w, rows)
-}
-
-func renderProfileData(w io.Writer, path string, data any) error {
-	b, err := json.Marshal(data)
-	if err != nil {
-		return err
-	}
-	switch path {
-	case "check":
-		var v []output.CheckRow
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteCheckRows(w, "table", v)
-		}
-	case "guest ls":
-		var v []output.GuestRow
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteGuestRowsWithKind(w, "table", v)
-		}
-	case "storage usage":
-		var v []output.StorageRow
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteStorageUsageRows(w, "table", v)
-		}
-	case "backup audit":
-		var v output.BackupAuditReport
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteBackupAudit(w, "table", v)
-		}
-	case "task ls":
-		var v []output.TaskRow
-		if err = json.Unmarshal(b, &v); err == nil {
-			return output.WriteTaskRows(w, "table", v)
-		}
-	default:
-		_, err = fmt.Fprintln(w, string(b))
-	}
-	return err
 }
 
 // Keep integer values numeric in YAML as well as JSON.

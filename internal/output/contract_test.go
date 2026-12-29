@@ -127,7 +127,7 @@ func TestStructuredOutputContracts(t *testing.T) {
 			name: "GuestRow",
 			value: GuestRow{
 				Kind: "vm", VMID: 100, Name: "debian", Node: "pve1", Status: "running",
-				CPUs: 2, CPU: 0.5, Mem: 1024, MaxMem: 2048, MaxDisk: 4096, Uptime: 120, Tags: "lab",
+				CPUs: 2, CPUMissing: true, MemMissing: true, CPU: 0, Mem: 0, MaxMem: 2048, MaxDisk: 4096, Uptime: 120, Tags: "lab",
 			},
 			fields: []contractField{
 				{"kind", stringType},
@@ -136,6 +136,8 @@ func TestStructuredOutputContracts(t *testing.T) {
 				{"node", stringType},
 				{"status", stringType},
 				{"cpus", intType},
+				{"cpu_missing", boolType},
+				{"mem_missing", boolType},
 				{"cpu", float64Type},
 				{"mem", uint64Type},
 				{"max_mem", uint64Type},

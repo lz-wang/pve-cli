@@ -37,7 +37,7 @@ func TestWriteGuestRowsTable(t *testing.T) {
 		t.Fatalf("write table: %v", err)
 	}
 	got := buf.String()
-	if !strings.Contains(got, "VMID") || !strings.Contains(got, "1.0GiB") {
+	if !strings.Contains(got, "VMID") || !strings.Contains(got, "MEM GiB") || !strings.Contains(got, "0.0/1.0") {
 		t.Fatalf("table output = %s", got)
 	}
 	if strings.Contains(got, "KIND") {
@@ -84,7 +84,7 @@ func TestWriteGuestRowsWithKindTable(t *testing.T) {
 		t.Fatalf("write table: %v", err)
 	}
 	got := buf.String()
-	if !strings.Contains(got, "KIND") || !strings.Contains(got, "lxc") || !strings.Contains(got, "2.0GiB") {
+	if !strings.Contains(got, "KIND") || !strings.Contains(got, "lxc") || !strings.Contains(got, "MEM GiB") || !strings.Contains(got, "0.0/2.0") {
 		t.Fatalf("table output = %s", got)
 	}
 }
@@ -227,7 +227,7 @@ func TestWriteStorageRowsTable(t *testing.T) {
 		t.Fatalf("write storage table: %v", err)
 	}
 	got := buf.String()
-	if !strings.Contains(got, "USED%") || !strings.Contains(got, "yes") || !strings.Contains(got, "1.0GiB") || !strings.Contains(got, "25.0") {
+	if !strings.Contains(got, "USED%") || !strings.Contains(got, "active") || !strings.Contains(got, "1.0GiB") || !strings.Contains(got, "25%") {
 		t.Fatalf("table output = %s", got)
 	}
 }

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 )
 
 // Migration check statuses.
@@ -37,18 +36,13 @@ type MigrationPlan struct {
 
 func WriteMigrationPlan(w io.Writer, format string, plan MigrationPlan) error {
 	return Write(w, format, plan, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintf(tw, "PLAN\t%s %d -> %s:%d\t%s\n", plan.Resource, plan.VMID, plan.TargetNode, plan.TargetVMID, plan.Status); err != nil {
+		if err := summary(w, "PLAN", singleLine(fmt.Sprintf("%s %d -> %s:%d    %s", plan.Resource, plan.VMID, plan.TargetNode, plan.TargetVMID, plan.Status))); err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintln(tw, "STATUS\tCHECK\tMESSAGE"); err != nil {
-			return err
+		t := grid("STATUS", "CHECK", "MESSAGE")
+		for _, r := range plan.Checks {
+			t.row(r.Status, r.Check, strings.TrimSpace(r.Message))
 		}
-		for _, row := range plan.Checks {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\n", row.Status, row.Check, strings.TrimSpace(row.Message)); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "checks", "MESSAGE")
 	})
 }

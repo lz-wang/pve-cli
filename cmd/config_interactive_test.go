@@ -77,7 +77,7 @@ func TestConfigShowGuidedInitialization(t *testing.T) {
 			if err := RunWithDependencies([]string{"pve", "--config", path, "config", "show"}, "test", Dependencies{Stdin: strings.NewReader(""), Stdout: &stdout, Stderr: &stderr}); err != nil {
 				t.Fatalf("show saved config: %v", err)
 			}
-			if !strings.Contains(stdout.String(), tc.profile) || !strings.Contains(stdout.String(), profile.Endpoint) || !strings.HasSuffix(stdout.String(), "Config file: "+path+"\n") || stderr.Len() != 0 {
+			if !strings.Contains(stdout.String(), tc.profile) || !strings.Contains(stdout.String(), profile.Endpoint) || !hasConfigPath(stdout.String(), path) || stderr.Len() != 0 {
 				t.Fatal("existing config should print the profile table and config path without prompts")
 			}
 			if tc.secret != "" && strings.Contains(stdout.String(), tc.secret) {

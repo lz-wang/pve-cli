@@ -1,10 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-	"text/tabwriter"
-)
+import "io"
 
 // LXCMountResult reports one offline mount/unmount operation on the host.
 type LXCMountResult struct {
@@ -19,22 +15,9 @@ type LXCMountResult struct {
 
 func WriteLXCMountResult(w io.Writer, format string, result LXCMountResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "VMID\tNODE\tMOUNTED\tPATH\tSTATUS\tMESSAGE"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%d\t%s\t%s\t%s\t%s\t%s\n",
-			result.VMID,
-			result.Node,
-			formatBool(result.Mounted),
-			empty(result.Path),
-			result.Status,
-			result.Message,
-		); err != nil {
-			return err
-		}
-		return tw.Flush()
+		t := grid("VMID", "NODE", "MOUNTED", "PATH", "STATUS")
+		t.row(result.VMID, result.Node, formatBool(result.Mounted), result.Path, result.Status)
+		t.note(result.Message)
+		return t.print(w, "", "PATH")
 	})
 }

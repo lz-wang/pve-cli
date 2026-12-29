@@ -114,7 +114,7 @@ func TestConfigShowPrintsResolvedConfigPath(t *testing.T) {
 			if err := RunWithDependencies([]string{"pve", "--config", tc.input, "config", "show", "--all"}, "test", Dependencies{Stdout: &stdout, Stderr: &bytes.Buffer{}}); err != nil {
 				t.Fatalf("show: %v", err)
 			}
-			if !strings.HasSuffix(stdout.String(), "\nConfig file: "+path+"\n") {
+			if !hasConfigPath(stdout.String(), path) {
 				t.Fatal("the last line should show the expanded absolute config path")
 			}
 		})
@@ -139,16 +139,22 @@ func TestConfigShowKeepsPathLineBreaksOnOneLine(t *testing.T) {
 		t.Fatalf("show: %v", err)
 	}
 	wantPath := filepath.Join(dir, "config\\r\\n\\u0085\\u2028\\u2029.yaml")
-	if !strings.HasSuffix(stdout.String(), "\nConfig file: "+wantPath+"\n") {
+	if !hasConfigPath(stdout.String(), wantPath) {
 		t.Fatal("line breaks in filenames should be escaped in the final path line")
 	}
 }
 
+func hasConfigPath(text, path string) bool {
+	return strings.HasSuffix(text, "\nConfig file: "+path+"\n") ||
+		strings.HasSuffix(text, "\nConfig file:\n  "+path+"\n")
+}
+
 func parseConfigShowTables(t *testing.T, text string) []map[string]string {
 	t.Helper()
+	text, _, _ = strings.Cut(text, "\nConfig file:")
 	var tables []map[string]string
 	for _, line := range strings.Split(strings.TrimSpace(text), "\n") {
-		if line == "" || strings.HasPrefix(line, "Config file: ") {
+		if line == "" {
 			continue
 		}
 		split := strings.Index(line, "  ")

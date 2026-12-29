@@ -1,9 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-)
+import "io"
 
 // OperationResult is the v3 mutation result. Unknown never means cancelled.
 type OperationResult struct {
@@ -26,7 +23,27 @@ type OperationResult struct {
 
 func WriteOperation(w io.Writer, format string, r OperationResult) error {
 	return Write(w, format, r, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, "RESOURCE\tVMID\tNODE\tSTATUS\tTASK\n%s\t%d\t%s\t%s\t%s\n", r.Resource, r.VMID, r.Node, r.Status, r.Task)
-		return err
+		t := grid("RESOURCE", "VMID", "NODE", "STATUS")
+		t.row(r.Resource, r.VMID, r.Node, r.Status)
+		t.operationNotes(r)
+		return t.print(w, "")
 	})
+}
+
+func (t *table) operationNotes(r OperationResult) {
+	if r.Task != "" {
+		t.note(r.Task)
+	}
+	if r.Warning != "" {
+		t.note("Warning: " + r.Warning)
+	}
+	if r.Error != "" {
+		t.note("Error: " + r.Error)
+	}
+	if r.Verified != nil {
+		t.note("Verified: " + formatBool(*r.Verified))
+	}
+	if r.APIError != "" {
+		t.note("API error: " + r.APIError)
+	}
 }

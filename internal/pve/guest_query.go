@@ -47,8 +47,8 @@ func QueryGuests(rows []output.GuestRow, name, status, key string, desc bool) ([
 				cmp = 1
 			}
 		case "cpu":
-			missingA = a.CPUs == 0
-			missingB = b.CPUs == 0
+			missingA = a.CPUMissing || a.CPUs == 0
+			missingB = b.CPUMissing || b.CPUs == 0
 			if a.CPU < b.CPU {
 				cmp = -1
 			} else if a.CPU > b.CPU {

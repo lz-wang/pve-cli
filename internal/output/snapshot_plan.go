@@ -1,9 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-)
+import "io"
 
 type SnapshotPlan struct {
 	Resource string `json:"resource" yaml:"resource"`
@@ -16,7 +13,9 @@ type SnapshotPlan struct {
 
 func WriteSnapshotPlan(w io.Writer, format string, r SnapshotPlan) error {
 	return Write(w, format, r, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, "DRY-RUN: %s %s %d on %s snapshot %s: %s\n", r.Action, r.Resource, r.VMID, r.Node, r.Snapshot, r.Impact)
-		return err
+		t := grid("DRY-RUN", "RESOURCE", "VMID", "NODE", "SNAPSHOT")
+		t.row(r.Action, r.Resource, r.VMID, r.Node, r.Snapshot)
+		t.note(r.Impact)
+		return t.print(w, "", "SNAPSHOT")
 	})
 }

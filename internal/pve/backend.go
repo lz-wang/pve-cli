@@ -3,6 +3,7 @@ package pve
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strings"
 
 	proxmox "github.com/luthermonson/go-proxmox"
@@ -126,20 +127,49 @@ func (b *ProxmoxBackend) VM(ctx context.Context, nodeName string, vmid int) (Gue
 }
 
 func (b *ProxmoxBackend) LXCs(ctx context.Context, nodeName string) ([]output.GuestRow, error) {
-	node, err := b.client.Node(ctx, nodeName)
-	if err != nil {
-		return nil, err
-	}
-	containers, err := node.Containers(ctx)
-	if err != nil {
-		return nil, err
+	var containers []containerStatus
+	if err := b.client.Get(ctx, "/nodes/"+url.PathEscape(nodeName)+"/lxc", &containers); err != nil {
+		return nil, ClassifyError(err)
 	}
 
 	rows := make([]output.GuestRow, 0, len(containers))
-	for _, ct := range containers {
-		rows = append(rows, lxcRow(ct))
+	for i := range containers {
+		rows = append(rows, containers[i].row(nodeName))
 	}
 	return rows, nil
+}
+
+// The SDK's Container handle omits live CPU and memory. Decode them from
+// the same inventory or status response, without a per-container list probe.
+type containerStatus struct {
+	proxmox.Container
+	CPU *float64 `json:"cpu"`
+	Mem *uint64  `json:"mem"`
+}
+
+func (ct *containerStatus) row(node string) output.GuestRow {
+	r := lxcRow(&ct.Container)
+	r.Node = node
+	r.CPUMissing, r.MemMissing = ct.CPU == nil, ct.Mem == nil
+	if ct.CPU != nil {
+		r.CPU = *ct.CPU
+	}
+	if ct.Mem != nil {
+		r.Mem = *ct.Mem
+	}
+	return r
+}
+
+func (b *ProxmoxBackend) LXCStatus(ctx context.Context, node string, id int) (output.GuestRow, error) {
+	var ct containerStatus
+	if err := b.client.Get(ctx, guestPath("lxc", node, id)+"/status/current", &ct); err != nil {
+		return output.GuestRow{}, ClassifyError(err)
+	}
+	row := ct.row(node)
+	if row.VMID == 0 {
+		row.VMID = uint64(id)
+	}
+	return row, nil
 }
 
 func (b *ProxmoxBackend) LXC(ctx context.Context, nodeName string, vmid int) (Guest, error) {

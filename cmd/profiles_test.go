@@ -491,3 +491,29 @@ func equalStringSlices(a, b []string) bool {
 	}
 	return true
 }
+
+func TestCombinedProfileTables(t *testing.T) {
+	path := writeTwoProfileConfig(t)
+	for _, tc := range []struct{ command, want string }{
+		{"guest ls", "2 running"},
+		{"check", "node-online"},
+		{"storage usage", "81%"},
+		{"task ls", "ok, 1 warn"},
+		{"backup audit", "2 missing"},
+	} {
+		t.Run(tc.command, func(t *testing.T) {
+			backend := &commandBackend{
+				nodes:        []output.NodeRow{{Name: "n1", Status: "online", MaxMem: 2 << 30}},
+				vms:          map[string][]output.GuestRow{"n1": {{Kind: "vm", VMID: 100, Node: "n1", Name: "web", Status: "running"}}},
+				guestConfigs: map[int]map[string]any{100: {}},
+				taskRows:     map[string][]output.TaskRow{"n1": {{Node: "n1", Type: "vzdump", UPID: "UPID:n1:example", Status: "ok", ExitStatus: "WARNINGS: 1"}}},
+				storages:     map[string][]output.StorageRow{"n1": {{Node: "n1", Storage: "local", Enabled: true, Active: true, Total: 100, UsedFraction: .81}}},
+			}
+			args := append([]string{"pve", "--config", path}, strings.Fields(tc.command)...)
+			got := runOfflineCommand(t, append(args, "--all-profiles", "--workers", "1"), backend)
+			if !strings.Contains(got, "n150") || !strings.Contains(got, "pve8845") || !strings.Contains(got, tc.want) || strings.Contains(got, "complete=") || strings.Contains(got, "\x1b") {
+				t.Fatalf("unexpected combined output:\n%s", got)
+			}
+		})
+	}
+}

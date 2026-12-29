@@ -18,8 +18,8 @@ func TestProfileStatusTable(t *testing.T) {
 			Guests:   guests,
 			Backups:  backups,
 			Storages: StorageSummary{Rows: []StorageRow{
-				{Node: node, Storage: "local", Active: true, Enabled: true, UsedFraction: local},
-				{Node: node, Storage: "local-lvm", Active: true, Enabled: true, UsedFraction: lvm},
+				{Node: node, Storage: "local", Active: true, Enabled: true, Total: 100, UsedFraction: local},
+				{Node: node, Storage: "local-lvm", Active: true, Enabled: true, Total: 100, UsedFraction: lvm},
 			}},
 		}}
 	}
@@ -47,11 +47,11 @@ PROFILE  NODE       STORAGE    USED  STATUS
 8600k    pve-8600k  local       76%  active
                     local-lvm   59%  active
 `
-	got := profileStatusTable(rows, now, false)
+	got := renderStatus(rows, now, terminal{width: 80, color: false}, true)
 	if got != want {
 		t.Errorf("unexpected table:\n%s", got)
 	}
-	colored := profileStatusTable(rows, now, true)
+	colored := renderStatus(rows, now, terminal{width: 80, color: true}, true)
 	for _, marker := range []string{cyan + "NODES", gray + "─", bold + "3965u", green + "online", green + "active", red + "92%"} {
 		if !strings.Contains(colored, marker) {
 			t.Errorf("missing color marker %q", marker)
@@ -73,7 +73,7 @@ func TestProfileStatusFailures(t *testing.T) {
 		{Profile: "missing", Error: "connection timeout"},
 		{Profile: "denied", Report: StatusReport{ComponentErrors: map[string][]string{"node": {"sensitive detail"}}, Issues: []StatusIssue{{Component: "node", Message: "node inventory unavailable"}}}},
 	}
-	got := profileStatusTable(rows, 100, false)
+	got := renderStatus(rows, 100, terminal{width: 80, color: false}, true)
 	if !strings.HasPrefix(got, "! 1 partial, 2 failed\n") || strings.Contains(got, "sensitive detail") {
 		t.Fatalf("failure summary:\n%s", got)
 	}
@@ -87,7 +87,7 @@ func TestProfileStatusFailures(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
-	colored := profileStatusTable(rows, 100, true)
+	colored := renderStatus(rows, 100, terminal{width: 80, color: true}, true)
 	for _, marker := range []string{yellow + "PARTIAL", red + "FAILED", red + "offline"} {
 		if !strings.Contains(colored, marker) {
 			t.Errorf("missing color marker %q", marker)
@@ -105,7 +105,7 @@ func TestProfileStatusShortensWrappedErrors(t *testing.T) {
 		}},
 		{Profile: "测试集群", Error: "connection\ntimeout"},
 	}
-	got := profileStatusTable(rows, 100, false)
+	got := renderStatus(rows, 100, terminal{width: 80, color: false}, true)
 	if !strings.Contains(got, "  lab       PARTIAL  backup: list backups on n1/local … PVE HTTP 403 Forbidden\n  测试集群  FAILED   connection timeout\n") ||
 		strings.Contains(got, "example.invalid") || rows[0].Report.Issues[0].Message != detail {
 		t.Fatalf("unexpected issue details:\n%s", got)
@@ -122,13 +122,13 @@ func TestProfileStatusWidthsAndThresholds(t *testing.T) {
 			}},
 			Storages: StorageSummary{Rows: []StorageRow{
 				{Node: "alpha", Storage: "pool", Enabled: true, Active: true, Total: 1},
-				{Node: "beta", Storage: "pool", Enabled: true, Active: true, UsedFraction: .9},
+				{Node: "beta", Storage: "pool", Enabled: true, Active: true, Total: 100, UsedFraction: .9},
 			}},
 			Backups: BackupSummary{Count: 1, LatestCtime: 101},
 		}},
 		{Profile: "lab", Report: StatusReport{Complete: true, Nodes: NodeSummary{Rows: []NodeRow{{Name: "gamma"}}}}},
 	}
-	got := profileStatusTable(rows, 100, false)
+	got := renderStatus(rows, 100, terminal{width: 80, color: false}, true)
 	for _, want := range []string{"测试集群  alpha", "测试集群  beta", "lab       gamma", "测试集群  beta   pool", "0%  active"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
@@ -137,7 +137,7 @@ func TestProfileStatusWidthsAndThresholds(t *testing.T) {
 	if strings.Contains(got, " ago") {
 		t.Errorf("invalid future backup age:\n%s", got)
 	}
-	colored := profileStatusTable(rows, 100, true)
+	colored := renderStatus(rows, 100, terminal{width: 80, color: true}, true)
 	if strings.Count(colored, yellow+"80%") != 2 || strings.Count(colored, red+"90%") != 2 || strings.Contains(colored, yellow+"79%") {
 		t.Errorf("unexpected usage colors: %q", colored)
 	}

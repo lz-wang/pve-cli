@@ -1,9 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-)
+import "io"
 
 type BackupDeleteResult struct {
 	OperationResult `yaml:",inline"`
@@ -12,7 +9,9 @@ type BackupDeleteResult struct {
 
 func WriteBackupDelete(w io.Writer, format string, r BackupDeleteResult) error {
 	return Write(w, format, r, func(w io.Writer) error {
-		_, err := fmt.Fprintf(w, "NODE\tARCHIVE\tSTATUS\tTASK\n%s\t%s\t%s\t%s\n", r.Node, r.Archive, r.Status, r.Task)
-		return err
+		t := grid("NODE", "STATUS", "ARCHIVE")
+		t.row(r.Node, r.Status, r.Archive)
+		t.operationNotes(r.OperationResult)
+		return t.print(w, "", "ARCHIVE")
 	})
 }

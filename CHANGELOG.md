@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## v3.6.0 - 2026-12-30
+
+- Adapt terminal tables to the available width. Align numbers and keep full task IDs, volume IDs, and paths. Use `NO_COLOR=1` to disable color.
+- Compare nodes, guests, backups, and storage across profiles in `status`. Combine results across profiles in all six supported queries. Show incomplete results and failures first.
+- Summarize health checks and backup audits. Show excluded disks per guest and common audit limitations once. Show UTC times and warning counts in task lists.
+- Fix LXC CPU and memory usage in lists and details. JSON and YAML include optional `cpu_missing` and `mem_missing` flags when PVE omits these metrics.
+- Show a dash for unknown storage capacity and usage. Keep measured zeros visible.
+
 ## v3.5.1 - 2026-12-29
 
 - Treat completed PVE tasks with a warning count as successful. Preserve the warning in wait results and task queries.

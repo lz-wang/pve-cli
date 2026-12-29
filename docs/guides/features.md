@@ -49,6 +49,13 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 - `pve` executable; `github.com/lz-wang/pve-cli/v3` Go module; urfave/cli/v3.
 - Dashboard, Guests, Infrastructure and Local help groups.
 - Per-command table/JSON/YAML results on stdout; progress and UPIDs on stderr.
+- Tables adapt to terminal width. Long UPIDs, volume IDs, and paths stay intact.
+  Set `NO_COLOR=1` to disable color. Pipes and files use plain text.
+- Multi-profile tables combine rows by resource. Checks list problems first.
+  Backup audits show common limitations once and identify excluded disks per guest.
+  Task lists show UTC times and warning counts.
+- LXC lists and details show live CPU and memory usage. Tables distinguish
+  missing metrics and unknown storage capacity from measured zeros.
 - Global config/profile, API timeout, TLS and verbose controls; local task waits.
 - `config ls/show/add/set/use`, guided setup, hidden token input, current-profile
   selection, separate credential files and environment references. Config show

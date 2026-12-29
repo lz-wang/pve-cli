@@ -82,7 +82,22 @@ func (s *GuestService) List(ctx context.Context, node string) ([]output.GuestRow
 	return rows, nil
 }
 
+type lxcStatusReader interface {
+	ClusterGuestBackend
+	LXCStatus(context.Context, string, int) (output.GuestRow, error)
+}
+
 func (s *GuestService) Get(ctx context.Context, vmid int, node string) (output.GuestRow, error) {
+	if reader, ok := s.backend.(lxcStatusReader); ok && s.kind == "lxc" && vmid > 0 {
+		if node == "" {
+			ref, err := s.Resolve(ctx, fmt.Sprint(vmid), "", false)
+			if err != nil {
+				return output.GuestRow{}, err
+			}
+			node = ref.Node
+		}
+		return reader.LXCStatus(ctx, node, vmid)
+	}
 	guest, err := s.resolve(ctx, vmid, node)
 	if err != nil {
 		return output.GuestRow{}, err

@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -58,18 +57,20 @@ type NodeDetail struct {
 }
 
 type GuestRow struct {
-	Kind    string  `json:"kind" yaml:"kind"`
-	VMID    uint64  `json:"vmid" yaml:"vmid"`
-	Name    string  `json:"name" yaml:"name"`
-	Node    string  `json:"node" yaml:"node"`
-	Status  string  `json:"status" yaml:"status"`
-	CPUs    int     `json:"cpus" yaml:"cpus"`
-	CPU     float64 `json:"cpu" yaml:"cpu"`
-	Mem     uint64  `json:"mem" yaml:"mem"`
-	MaxMem  uint64  `json:"max_mem" yaml:"max_mem"`
-	MaxDisk uint64  `json:"max_disk" yaml:"max_disk"`
-	Uptime  uint64  `json:"uptime" yaml:"uptime"`
-	Tags    string  `json:"tags,omitempty" yaml:"tags,omitempty"`
+	Kind       string  `json:"kind" yaml:"kind"`
+	VMID       uint64  `json:"vmid" yaml:"vmid"`
+	Name       string  `json:"name" yaml:"name"`
+	Node       string  `json:"node" yaml:"node"`
+	Status     string  `json:"status" yaml:"status"`
+	CPUs       int     `json:"cpus" yaml:"cpus"`
+	CPUMissing bool    `json:"cpu_missing,omitempty" yaml:"cpu_missing,omitempty"`
+	MemMissing bool    `json:"mem_missing,omitempty" yaml:"mem_missing,omitempty"`
+	CPU        float64 `json:"cpu" yaml:"cpu"`
+	Mem        uint64  `json:"mem" yaml:"mem"`
+	MaxMem     uint64  `json:"max_mem" yaml:"max_mem"`
+	MaxDisk    uint64  `json:"max_disk" yaml:"max_disk"`
+	Uptime     uint64  `json:"uptime" yaml:"uptime"`
+	Tags       string  `json:"tags,omitempty" yaml:"tags,omitempty"`
 }
 
 type CloneResult struct {
@@ -416,96 +417,55 @@ func Write(w io.Writer, format string, value any, writeTable func(io.Writer) err
 
 func WriteNodeRows(w io.Writer, format string, rows []NodeRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NAME\tSTATUS\tCPU\tMEM\tMAXMEM\tDISK\tMAXDISK\tUPTIME"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%.2f\t%s\t%s\t%s\t%s\t%s\n",
-				row.Name,
-				row.Status,
-				row.CPU,
-				FormatBytes(row.Mem),
-				FormatBytes(row.MaxMem),
-				FormatBytes(row.Disk),
-				FormatBytes(row.MaxDisk),
-				FormatUptime(row.Uptime),
-			); err != nil {
-				return err
+		t := grid("NAME", "STATUS", "CPU", "MEMORY (GiB)", "USED", "DISK (GiB)", "UPTIME")
+		for _, r := range rows {
+			cpu, mem, used := nodeUsage(r)
+			disk := "-"
+			if r.MaxDisk > 0 {
+				disk = gib(r.Disk) + " / " + gib(r.MaxDisk)
 			}
+			t.row(r.Name, r.Status, cpu, mem, used, disk, formatUptime(r.Uptime, " "))
 		}
-		return tw.Flush()
+		return t.print(w, "nodes", "DISK (GiB)", "UPTIME")
 	})
 }
 
 func WriteCheckRows(w io.Writer, format string, rows []CheckRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "STATUS\tCHECK\tRESOURCE\tMESSAGE"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\n",
-				row.Status,
-				row.Check,
-				empty(row.Resource),
-				row.Message,
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return checkTable(w, single(rows), false)
 	})
 }
 
 func WriteAgentNetworkRows(w io.Writer, format string, rows []AgentNetworkRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NAME\tHARDWARE_ADDRESS\tADDRESSES"); err != nil {
-			return err
+		t := grid("NAME", "HARDWARE_ADDRESS", "ADDRESSES")
+		for _, r := range rows {
+			t.row(r.Name, r.HardwareAddress, strings.Join(r.Addresses, ", "))
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\n",
-				empty(row.Name),
-				empty(row.HardwareAddress),
-				strings.Join(row.Addresses, ","),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "interfaces", "ADDRESSES")
 	})
 }
 
 func WriteAgentExecResult(w io.Writer, format string, result AgentExecResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
-			{"ExitCode", fmt.Sprint(result.ExitCode)},
-			{"Signal", fmt.Sprint(result.Signal)},
-			{"Stdout", result.Stdout},
-			{"Stderr", result.Stderr},
-			{"Truncated", formatBool(result.Truncated)},
-		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
+		t := grid("", "")
+		t.row("ExitCode:", result.ExitCode)
+		t.row("Signal:", result.Signal)
+		for _, stream := range [][2]string{{"Stdout:", result.Stdout}, {"Stderr:", result.Stderr}} {
+			label := stream[0]
+			for _, line := range strings.Split(stream[1], "\n") {
+				t.add(plain(label), plain(line))
+				label = ""
 			}
 		}
-		return tw.Flush()
+		t.row("Truncated:", formatBool(result.Truncated))
+		return t.print(w, "")
 	})
 }
 
 func WriteCloudInitConfig(w io.Writer, format string, row CloudInitConfig) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"VMID", fmt.Sprint(row.VMID)},
 			{"Node", row.Node},
 			{"User", empty(row.User)},
@@ -515,61 +475,37 @@ func WriteCloudInitConfig(w io.Writer, format string, row CloudInitConfig) error
 			{"SearchDomain", empty(row.SearchDomain)},
 			{"Type", empty(row.Type)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
+		for _, ip := range row.IPConfigs {
+			lines = append(lines, field{ip.Device, ip.Config})
 		}
-		for _, ipConfig := range row.IPConfigs {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", ipConfig.Device, ipConfig.Config); err != nil {
-				return err
-			}
+		for _, c := range row.Custom {
+			lines = append(lines, field{"cicustom:" + c.Device, c.Volume})
 		}
-		for _, custom := range row.Custom {
-			if _, err := fmt.Fprintf(tw, "cicustom:%s\t%s\n", custom.Device, custom.Volume); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteNetworkRows(w io.Writer, format string, rows []NetworkRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tNAME\tTYPE\tACTIVE\tAUTOSTART\tADDRESS\tGATEWAY\tPORTS/SLAVES\tVLAN\tCOMMENTS"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			ports := row.BridgePorts
+		t := grid("NODE", "NAME", "TYPE", "ACTIVE", "AUTO", "ADDRESS", "GATEWAY", "PORTS", "VLAN", "COMMENTS")
+		for _, r := range rows {
+			ports := r.BridgePorts
 			if ports == "" {
-				ports = row.BondSlaves
+				ports = r.BondSlaves
 			}
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				row.Node,
-				row.Name,
-				empty(row.Type),
-				formatBool(row.Active),
-				formatBool(row.Autostart),
-				empty(row.Address),
-				empty(row.Gateway),
-				empty(ports),
-				formatBool(row.VLANAware),
-				empty(row.Comments),
-			); err != nil {
-				return err
+			address := r.CIDR
+			if address == "" {
+				address = r.Address
 			}
+			t.row(r.Node, r.Name, r.Type, formatBool(r.Active), formatBool(r.Autostart), address, r.Gateway, ports, formatBool(r.VLANAware), r.Comments)
 		}
-		return tw.Flush()
+		return t.print(w, "interfaces", "COMMENTS", "PORTS", "VLAN", "GATEWAY")
 	})
 }
 
 func WriteNetworkDetail(w io.Writer, format string, row NetworkRow) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"Node", row.Node},
 			{"Name", row.Name},
 			{"Type", empty(row.Type)},
@@ -583,78 +519,53 @@ func WriteNetworkDetail(w io.Writer, format string, row NetworkRow) error {
 			{"VLAN Aware", formatBool(row.VLANAware)},
 			{"Comments", empty(row.Comments)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteFirewallStatus(w io.Writer, format string, row FirewallStatusRow) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"Scope", row.Scope},
 			{"Node", row.Node},
 			{"VMID", formatOptionalUint(row.VMID)},
 			{"Enabled", formatBool(row.Enabled)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteFirewallRuleRows(w io.Writer, format string, rows []FirewallRuleRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "SCOPE\tNODE\tVMID\tPOS\tENABLED\tDIRECTION\tACTION\tIFACE\tSOURCE\tDEST\tPROTO\tSPORT\tDPORT\tLOG\tCOMMENT"); err != nil {
+		t := grid("SCOPE", "NODE", "VMID", "POS", "ENABLED", "DIR", "ACTION", "IFACE", "SOURCE", "DEST", "PROTO")
+		for _, r := range rows {
+			t.row(r.Scope, r.Node, formatOptionalUint(r.VMID), r.Position, formatBool(r.Enabled), r.Direction, r.Action, r.Interface, r.Source, r.Destination, r.Protocol)
+			var details []string
+			for _, f := range [][2]string{{"SPORT ", r.SourcePort}, {"DPORT ", r.DestPort}, {"LOG ", r.Log}, {"", r.Comment}} {
+				if f[1] != "" {
+					details = append(details, f[0]+f[1])
+				}
+			}
+			t.note(strings.Join(details, "    "))
+		}
+		if err := t.context(w, "FIREWALL", 3); err != nil {
 			return err
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				row.Scope,
-				row.Node,
-				formatOptionalUint(row.VMID),
-				row.Position,
-				formatBool(row.Enabled),
-				empty(row.Direction),
-				empty(row.Action),
-				empty(row.Interface),
-				empty(row.Source),
-				empty(row.Destination),
-				empty(row.Protocol),
-				empty(row.SourcePort),
-				empty(row.DestPort),
-				empty(row.Log),
-				empty(row.Comment),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "firewall rules", "IFACE", "DEST", "SOURCE")
 	})
 }
 
 func WriteNodeDetail(w io.Writer, format string, row NodeDetail) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"Name", row.Name},
 			{"Status", empty(row.Status)},
-			{"CPU", fmt.Sprintf("%.2f", row.CPU)},
+			{"CPU", cpuPercent(row.CPU)},
 			{"Memory", FormatBytes(row.Mem)},
 			{"Max Memory", FormatBytes(row.MaxMem)},
 			{"Disk", FormatBytes(row.Disk)},
 			{"Max Disk", FormatBytes(row.MaxDisk)},
-			{"Uptime", FormatUptime(row.Uptime)},
+			{"Uptime", formatUptime(row.Uptime, " ")},
 			{"PVE Version", empty(row.PVEVersion)},
 			{"Kernel Version", empty(row.KernelVersion)},
 			{"Load Average", empty(row.LoadAverage)},
@@ -662,61 +573,29 @@ func WriteNodeDetail(w io.Writer, format string, row NodeDetail) error {
 			{"CPU Cores", fmt.Sprint(row.CPUCores)},
 			{"CPU Sockets", fmt.Sprint(row.CPUSockets)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteDoctorRows(w io.Writer, format string, rows []DoctorRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "CHECK\tSTATUS\tMESSAGE"); err != nil {
-			return err
+		t := grid("CHECK", "STATUS", "MESSAGE")
+		for _, r := range rows {
+			t.row(r.Check, r.Status, r.Message)
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\t%s\n", row.Check, row.Status, row.Message); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "checks", "MESSAGE")
 	})
 }
 
 func WriteTaskRows(w io.Writer, format string, rows []TaskRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tTYPE\tID\tUSER\tSTATUS\tSTARTTIME\tENDTIME\tEXITSTATUS\tUPID"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				empty(row.Node),
-				empty(row.Type),
-				empty(row.ID),
-				empty(row.User),
-				empty(row.Status),
-				formatUnixTime(row.StartTime),
-				formatUnixTime(row.EndTime),
-				empty(row.ExitStatus),
-				row.UPID,
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return taskTable(w, single(rows), false)
 	})
 }
 
 func WriteTaskDetail(w io.Writer, format string, row TaskRow) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"UPID", row.UPID},
 			{"Node", empty(row.Node)},
 			{"Type", empty(row.Type)},
@@ -727,281 +606,145 @@ func WriteTaskDetail(w io.Writer, format string, row TaskRow) error {
 			{"StartTime", formatUnixTime(row.StartTime)},
 			{"EndTime", formatUnixTime(row.EndTime)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteTaskLogRows(w io.Writer, format string, rows []TaskLogRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(tw, "%d\t%s\n", row.Line, row.Text); err != nil {
-				return err
-			}
+		t := grid("", "")
+		t.columns[0].right = true
+		for _, r := range rows {
+			t.add(plain(fmt.Sprint(r.Line)), plain(r.Text))
 		}
-		return tw.Flush()
+		return t.print(w, "log lines")
 	})
 }
 
 func WriteVersionInfo(w io.Writer, format string, info VersionInfo) error {
 	return Write(w, format, info, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "VERSION\tCOMMIT\tDATE\tGO\tOS\tARCH"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%s\t%s\t%s\t%s\t%s\t%s\n",
-			info.Version,
-			info.Commit,
-			info.Date,
-			info.GoVersion,
-			info.OS,
-			info.Arch,
-		); err != nil {
-			return err
-		}
-		return tw.Flush()
+		t := grid("VERSION", "COMMIT", "DATE", "GO", "OS", "ARCH")
+		t.row(info.Version, info.Commit, info.Date, info.GoVersion, info.OS, info.Arch)
+		return t.print(w, "", "DATE")
 	})
 }
 
 func WriteGuestRows(w io.Writer, format string, rows []GuestRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "VMID\tNAME\tNODE\tSTATUS\tCPUS\tMEM\tMAXMEM\tMAXDISK\tUPTIME\tTAGS"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n",
-				row.VMID,
-				empty(row.Name),
-				row.Node,
-				row.Status,
-				row.CPUs,
-				FormatBytes(row.Mem),
-				FormatBytes(row.MaxMem),
-				FormatBytes(row.MaxDisk),
-				FormatUptime(row.Uptime),
-				empty(row.Tags),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return guestList(w, single(rows), false, false)
 	})
 }
 
 func WriteGuestRowsWithKind(w io.Writer, format string, rows []GuestRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tVMID\tNAME\tNODE\tSTATUS\tCPUS\tMEM\tMAXMEM\tMAXDISK\tUPTIME\tTAGS"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\n",
-				row.Kind,
-				row.VMID,
-				empty(row.Name),
-				row.Node,
-				row.Status,
-				row.CPUs,
-				FormatBytes(row.Mem),
-				FormatBytes(row.MaxMem),
-				FormatBytes(row.MaxDisk),
-				FormatUptime(row.Uptime),
-				empty(row.Tags),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return guestTable(w, single(rows), false)
 	})
 }
 
 func WriteGuestDetail(w io.Writer, format string, row GuestRow) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		mem := FormatBytes(row.Mem)
+		if row.MemMissing {
+			mem = "-"
+		}
+		lines := []field{
 			{"Kind", row.Kind},
 			{"VMID", fmt.Sprint(row.VMID)},
 			{"Name", empty(row.Name)},
 			{"Node", row.Node},
 			{"Status", row.Status},
 			{"CPUs", fmt.Sprint(row.CPUs)},
-			{"CPU", fmt.Sprintf("%.2f", row.CPU)},
-			{"Memory", FormatBytes(row.Mem)},
+			{"CPU", guestCPU(row)},
+			{"Memory", mem},
 			{"Max Memory", FormatBytes(row.MaxMem)},
 			{"Max Disk", FormatBytes(row.MaxDisk)},
-			{"Uptime", FormatUptime(row.Uptime)},
+			{"Uptime", formatUptime(row.Uptime, " ")},
 			{"Tags", empty(row.Tags)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteCloneResult(w io.Writer, format string, result CloneResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tSOURCE\tNEWID\tSOURCE_NODE\tTARGET_NODE\tNAME\tTASK"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%s\t%d\t%d\t%s\t%s\t%s\t%s\n",
-			result.Kind,
-			result.SourceVMID,
-			result.NewVMID,
-			result.SourceNode,
-			result.TargetNode,
-			empty(result.Name),
-			empty(result.Task),
-		); err != nil {
-			return err
-		}
-		return tw.Flush()
+		t := grid("KIND", "SOURCE", "NEWID", "SOURCE_NODE", "TARGET_NODE", "NAME", "STATUS")
+		r := result
+		t.row(r.Kind, r.SourceVMID, r.NewVMID, r.SourceNode, r.TargetNode, r.Name, r.Status)
+		t.note(r.Task)
+		t.note(r.Error)
+		return t.print(w, "", "NAME")
 	})
 }
 
 func WriteSnapshotRows(w io.Writer, format string, rows []SnapshotRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tNAME\tVMID\tNODE\tPARENT\tSNAPTIME\tVMSTATE\tSTATE\tDESCRIPTION"); err != nil {
+		t := grid("NODE", "KIND", "VMID", "NAME", "PARENT", "SNAPTIME (UTC)", "VMSTATE", "STATE")
+		for _, r := range rows {
+			t.row(r.Node, r.Kind, r.VMID, r.Name, r.Parent, utcStamp(r.Snaptime), r.VMState, r.State)
+			t.note(r.Description)
+		}
+		if err := t.context(w, "SNAPSHOTS", 3); err != nil {
 			return err
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%d\t%s\t%s\t%s\t%d\t%s\t%s\n",
-				row.Kind,
-				row.Name,
-				row.VMID,
-				row.Node,
-				empty(row.Parent),
-				formatUnixTime(row.Snaptime),
-				row.VMState,
-				empty(row.State),
-				empty(row.Description),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "snapshots", "VMSTATE", "PARENT", "SNAPTIME (UTC)")
 	})
 }
 
 func WriteBackupRows(w io.Writer, format string, rows []BackupRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tSTORAGE\tKIND\tVMID\tFORMAT\tSIZE\tCTIME\tPROTECTED\tVERIFY\tVOLID"); err != nil {
+		t := grid("NODE", "STORAGE", "KIND", "VMID", "FORMAT", "SIZE", "CREATED (UTC)", "PROTECTED", "VERIFY")
+		for _, r := range rows {
+			t.row(r.Node, r.Storage, r.Kind, r.VMID, r.Format, FormatBytes(r.Size), utcStamp(int64(r.CTime)), r.Protected, r.VerifyState)
+			t.note(r.VolID)
+		}
+		if err := t.context(w, "BACKUPS", 2); err != nil {
 			return err
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				row.Node,
-				row.Storage,
-				row.Kind,
-				row.VMID,
-				empty(row.Format),
-				FormatBytes(row.Size),
-				formatUnixTime(int64(row.CTime)),
-				empty(row.Protected),
-				empty(row.VerifyState),
-				row.VolID,
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "backups", "FORMAT", "PROTECTED", "VERIFY")
 	})
 }
 
 func WriteBackupResult(w io.Writer, format string, result BackupResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tVMID\tNODE\tSTORAGE\tREQUESTED\tEFFECTIVE\tTASK"); err != nil {
-			return err
+		t := grid("KIND", "VMID", "NODE", "STORAGE", "REQUESTED", "EFFECTIVE", "STATUS")
+		r := result
+		mode := r.RequestedMode
+		if mode == "" {
+			mode = r.Mode
 		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%s\t%d\t%s\t%s\t%s\t%s\t%s\n",
-			result.Kind,
-			result.VMID,
-			result.Node,
-			result.Storage,
-			result.RequestedMode,
-			result.EffectiveMode,
-			empty(result.Task),
-		); err != nil {
-			return err
+		t.row(r.Kind, r.VMID, r.Node, r.Storage, mode, r.EffectiveMode, r.Status)
+		if r.Task != "" {
+			t.note("TASK  " + r.Task)
 		}
-		return tw.Flush()
+		t.note(r.Error)
+		return t.print(w, "", "STORAGE")
 	})
 }
 
 func WriteRestoreResult(w io.Writer, format string, result RestoreResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tVMID\tNODE\tSTORAGE\tARCHIVE\tTASK"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%s\t%d\t%s\t%s\t%s\t%s\n",
-			result.Kind,
-			result.VMID,
-			result.Node,
-			empty(result.Storage),
-			result.Archive,
-			empty(result.Task),
-		); err != nil {
-			return err
-		}
-		return tw.Flush()
+		t := grid("KIND", "VMID", "NODE", "STORAGE", "STATUS", "RESTORE", "POST_CONFIG")
+		r := result
+		t.row(r.Kind, r.VMID, r.Node, r.Storage, r.Status, r.RestoreStatus, r.PostConfigStatus)
+		t.note(r.Archive)
+		t.note(r.Task)
+		t.note(r.Error)
+		return t.print(w, "", "POST_CONFIG", "STORAGE")
 	})
 }
 
 func WriteStorageRows(w io.Writer, format string, rows []StorageRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tSTORAGE\tTYPE\tACTIVE\tENABLED\tSHARED\tCONTENT\tUSED\tAVAIL\tTOTAL\tUSED%"); err != nil {
-			return err
+		t := grid("NODE", "STORAGE", "TYPE", "STATUS", "SHARED", "USED", "AVAIL", "TOTAL", "USED%", "CONTENT")
+		for _, r := range rows {
+			t.row(r.Node, r.Storage, r.Type, storageStatusText(r), formatBool(r.Shared), storageBytes(r.Used, r), storageBytes(r.Avail, r), storageBytes(r.Total, r), storageUsage(r), r.Content)
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%.1f\n",
-				row.Node,
-				row.Storage,
-				empty(row.Type),
-				formatBool(row.Active),
-				formatBool(row.Enabled),
-				formatBool(row.Shared),
-				empty(row.Content),
-				FormatBytes(row.Used),
-				FormatBytes(row.Avail),
-				FormatBytes(row.Total),
-				row.UsedFraction*100,
-			); err != nil {
+		if t.width() > terminalFor(w).width {
+			if err := t.context(w, "STORAGE", 1); err != nil {
 				return err
 			}
 		}
-		return tw.Flush()
+		return t.print(w, "storages", "CONTENT", "AVAIL", "SHARED")
 	})
 }
 
@@ -1009,31 +752,13 @@ func WriteStorageRows(w io.Writer, format string, rows []StorageRow) error {
 // output reuses StorageRow; no separate schema is introduced.
 func WriteStorageUsageRows(w io.Writer, format string, rows []StorageRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tSTORAGE\tUSED\tTOTAL\tUSAGE"); err != nil {
-			return err
-		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\t%.0f%%\n",
-				row.Node,
-				row.Storage,
-				FormatBytes(row.Used),
-				FormatBytes(row.Total),
-				row.UsedFraction*100,
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return usageTable(w, single(rows), false)
 	})
 }
 
 func WriteStorageDetail(w io.Writer, format string, row StorageRow) error {
 	return Write(w, format, row, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		lines := [][2]string{
+		lines := []field{
 			{"Node", row.Node},
 			{"Storage", row.Storage},
 			{"Type", empty(row.Type)},
@@ -1041,47 +766,26 @@ func WriteStorageDetail(w io.Writer, format string, row StorageRow) error {
 			{"Enabled", formatBool(row.Enabled)},
 			{"Shared", formatBool(row.Shared)},
 			{"Content", empty(row.Content)},
-			{"Used", FormatBytes(row.Used)},
-			{"Avail", FormatBytes(row.Avail)},
-			{"Total", FormatBytes(row.Total)},
-			{"Used%", fmt.Sprintf("%.1f", row.UsedFraction*100)},
+			{"Used", storageBytes(row.Used, row)},
+			{"Avail", storageBytes(row.Avail, row)},
+			{"Total", storageBytes(row.Total, row)},
+			{"Used%", storageUsage(row)},
 		}
-		for _, line := range lines {
-			if _, err := fmt.Fprintf(tw, "%s:\t%s\n", line[0], line[1]); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return writeFields(w, lines)
 	})
 }
 
 func WriteStorageContentRows(w io.Writer, format string, rows []StorageContentRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "NODE\tSTORAGE\tCONTENT\tVMID\tFORMAT\tSIZE\tUSED\tCTIME\tPROTECTED\tENCRYPTED\tVERIFY\tVOLID"); err != nil {
+		t := grid("NODE", "STORAGE", "CONTENT", "VMID", "FORMAT", "SIZE", "USED", "CREATED (UTC)", "PROT", "ENC", "VERIFY")
+		for _, r := range rows {
+			t.row(r.Node, r.Storage, r.Content, formatOptionalUint(r.VMID), r.Format, FormatBytes(r.Size), formatOptionalBytes(r.Used), utcStamp(int64(r.CTime)), r.Protected, r.Encrypted, r.VerifyState)
+			t.note(r.VolID)
+		}
+		if err := t.context(w, "CONTENT", 2); err != nil {
 			return err
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				row.Node,
-				row.Storage,
-				empty(row.Content),
-				formatOptionalUint(row.VMID),
-				empty(row.Format),
-				FormatBytes(row.Size),
-				formatOptionalBytes(row.Used),
-				formatUnixTime(int64(row.CTime)),
-				empty(row.Protected),
-				empty(row.Encrypted),
-				empty(row.VerifyState),
-				row.VolID,
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "storage items", "USED", "FORMAT", "ENC", "PROT", "VERIFY")
 	})
 }
 
@@ -1089,149 +793,29 @@ func WriteStorageContentRows(w io.Writer, format string, rows []StorageContentRo
 // GuestRow; the table view shows only the identifying columns.
 func WriteBulkPlan(w io.Writer, format string, rows []GuestRow) error {
 	return Write(w, format, rows, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tVMID\tNODE\tNAME\tSTATUS"); err != nil {
-			return err
+		t := grid("KIND", "VMID", "NODE", "NAME", "STATUS")
+		for _, r := range rows {
+			t.row(r.Kind, r.VMID, r.Node, r.Name, r.Status)
 		}
-		for _, row := range rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%d\t%s\t%s\t%s\n",
-				row.Kind,
-				row.VMID,
-				row.Node,
-				empty(row.Name),
-				empty(row.Status),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "guests", "NAME")
 	})
 }
 
 func WriteBulkResults(w io.Writer, format string, results []BulkGuestResult) error {
 	return Write(w, format, results, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "KIND\tVMID\tNODE\tNAME\tACTION\tSTATUS\tTASK\tERROR"); err != nil {
-			return err
+		t := grid("KIND", "VMID", "NODE", "NAME", "ACTION", "STATUS")
+		for _, r := range results {
+			t.row(r.Kind, r.VMID, r.Node, r.Name, r.Action, r.Status)
+			t.note(r.Task)
+			t.note(r.Error)
 		}
-		for _, result := range results {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%d\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				result.Kind,
-				result.VMID,
-				result.Node,
-				empty(result.Name),
-				result.Action,
-				result.Status,
-				empty(result.Task),
-				empty(result.Error),
-			); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		return t.print(w, "results", "NAME")
 	})
 }
 
 func WriteStatusReport(w io.Writer, format string, report StatusReport) error {
 	return Write(w, format, report, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if !report.Complete {
-			if _, err := fmt.Fprintln(tw, "PARTIAL — observed counts only; unavailable components are UNKNOWN"); err != nil {
-				return err
-			}
-		}
-
-		if _, err := fmt.Fprintln(tw, "NODE"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(tw, "NAME\tSTATUS\tCPU\tMEMORY\tUPTIME"); err != nil {
-			return err
-		}
-		for _, row := range report.Nodes.Rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%.0f%%\t%s/%s\t%s\n",
-				row.Name,
-				empty(row.Status),
-				row.CPU*100,
-				FormatBytes(row.Mem),
-				FormatBytes(row.MaxMem),
-				FormatUptime(row.Uptime),
-			); err != nil {
-				return err
-			}
-		}
-
-		if _, err := fmt.Fprintln(tw, "\nGUESTS"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(tw, "TOTAL\tRUNNING\tSTOPPED\tVM\tLXC"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%d\t%d\t%d\t%d\t%d\n",
-			report.Guests.Total,
-			report.Guests.Running,
-			report.Guests.Stopped,
-			report.Guests.VM,
-			report.Guests.LXC,
-		); err != nil {
-			return err
-		}
-
-		if _, err := fmt.Fprintln(tw, "\nSTORAGE"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(tw, "NAME\tNODE\tUSED\tSTATUS"); err != nil {
-			return err
-		}
-		for _, row := range report.Storages.Rows {
-			if _, err := fmt.Fprintf(
-				tw,
-				"%s\t%s\t%.0f%%\t%s\n",
-				row.Storage,
-				row.Node,
-				row.UsedFraction*100,
-				storageStatusText(row),
-			); err != nil {
-				return err
-			}
-		}
-
-		if _, err := fmt.Fprintln(tw, "\nBACKUP"); err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(tw, "COUNT\tLATEST"); err != nil {
-			return err
-		}
-		latest := "-"
-		if report.Backups.LatestCtime > 0 {
-			age := uint64(time.Now().Unix()) - report.Backups.LatestCtime
-			latest = FormatUptime(age) + " ago"
-		}
-		if _, err := fmt.Fprintf(tw, "%d\t%s\n", report.Backups.Count, latest); err != nil {
-			return err
-		}
-
-		if len(report.Issues) > 0 {
-			if _, err := fmt.Fprintln(tw, "\nISSUES"); err != nil {
-				return err
-			}
-			if _, err := fmt.Fprintln(tw, "COMPONENT\tMESSAGE"); err != nil {
-				return err
-			}
-			for _, issue := range report.Issues {
-				if _, err := fmt.Fprintf(tw, "%s\t%s\n", issue.Component, issue.Message); err != nil {
-					return err
-				}
-			}
-		}
-		return tw.Flush()
+		return writeStatus(w, []ProfileStatus{{Report: report}}, false)
 	})
 }
 
@@ -1323,4 +907,35 @@ func formatUnixTime(value int64) string {
 		return "-"
 	}
 	return time.Unix(value, 0).UTC().Format(time.RFC3339)
+}
+
+func WriteInspection(w io.Writer, format string, r Inspection) error {
+	return Write(w, format, r, func(w io.Writer) error {
+		t := grid("PROFILE", "NODE", "KIND", "VMID", "TASK", "CURRENT", "IDENTITY", "STATUS")
+		t.row(r.Profile, r.Node, r.Kind, r.VMID, r.TaskStatus, r.CurrentState, r.Identity, r.Status)
+		t.note(r.UPID)
+		t.note(r.Reason)
+		return t.print(w, "", "IDENTITY", "CURRENT")
+	})
+}
+
+func WriteReceiptCheck(w io.Writer, format string, r ReceiptCheck) error {
+	return Write(w, format, r, func(w io.Writer) error {
+		t := grid("PROFILE", "NODE", "INVENTORY", "CONTENT", "INDEPENDENCE", "RECORDED_RESTORE", "STATUS")
+		t.row(r.Profile, r.Node, r.Inventory, r.Content, r.Independence, r.RecordedRestore, r.Status)
+		t.note(r.Volid)
+		return t.print(w, "", "RECORDED_RESTORE", "INDEPENDENCE")
+	})
+}
+
+func WriteFileResult(w io.Writer, format string, r FileResult) error {
+	return Write(w, format, r, func(w io.Writer) error {
+		t := grid("OPERATION", "NODE", "VMID", "BYTES", "VERIFIED", "STATUS")
+		t.row(r.Operation, r.Node, r.VMID, r.Bytes, formatBool(r.Verified), r.Status)
+		t.note(fmt.Sprintf("Destination  %q", r.Destination))
+		if r.SHA256 != "" {
+			t.note("SHA256  " + r.SHA256)
+		}
+		return t.print(w, "")
+	})
 }

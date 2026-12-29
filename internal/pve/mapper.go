@@ -87,7 +87,6 @@ func lxcRow(ct *proxmox.Container) output.GuestRow {
 		Node:    ct.Node,
 		Status:  ct.Status,
 		CPUs:    ct.CPUs,
-		Mem:     0,
 		MaxMem:  ct.MaxMem,
 		MaxDisk: ct.MaxDisk,
 		Uptime:  ct.Uptime,

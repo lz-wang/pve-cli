@@ -44,8 +44,8 @@ func TestStatusProfileSelection(t *testing.T) {
 		t.Fatalf("wrong profile selection:\n%s", selected)
 	}
 	single := runOfflineCommand(t, []string{"pve", "--config", path, "--profile", "n150", "status"}, backend)
-	if !strings.HasPrefix(single, "NODE\n") || !strings.Contains(single, "1.0GiB/2.0GiB") || !strings.Contains(single, "1h1m") || !strings.Contains(single, "\nBACKUP\n") {
-		t.Fatalf("single-profile output changed:\n%s", single)
+	if !strings.HasPrefix(single, "NODES ") || strings.Contains(single, "PROFILE") || !strings.Contains(single, "1.0 / 2.0") || !strings.Contains(single, "1h 1m") || !strings.Contains(single, "BACKUPS") {
+		t.Fatalf("unexpected single-profile output:\n%s", single)
 	}
 }
 

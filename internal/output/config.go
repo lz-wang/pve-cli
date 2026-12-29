@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"text/tabwriter"
 )
 
 // ConfigProfileRow contains display values for a local configuration profile.
@@ -29,35 +28,26 @@ type ConfigProfileRow struct {
 
 // WriteConfigProfileList renders only profile names and endpoints.
 func WriteConfigProfileList(w io.Writer, rows []ConfigProfileRow) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-	if _, err := fmt.Fprintln(tw, "PROFILE\tENDPOINT"); err != nil {
-		return err
+	t := grid("PROFILE", "ENDPOINT")
+	for _, r := range rows {
+		t.row(configCell(r.Name), configCell(r.Endpoint))
 	}
-	for _, row := range rows {
-		if _, err := fmt.Fprintf(tw, "%s\t%s\n", configCell(row.Name), configCell(row.Endpoint)); err != nil {
-			return err
-		}
-	}
-	return tw.Flush()
+	return t.print(w, "profiles", "ENDPOINT")
 }
 
 // WriteConfigProfiles renders each profile as a field/value table.
 func WriteConfigProfiles(w io.Writer, rows []ConfigProfileRow) error {
-	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	if len(rows) == 0 {
-		if _, err := fmt.Fprintln(tw, "FIELD\tVALUE"); err != nil {
-			return err
-		}
+		_, err := fmt.Fprintln(w, "No matching profiles.")
+		return err
 	}
 	for i, row := range rows {
 		if i > 0 {
-			if _, err := fmt.Fprintln(tw); err != nil {
+			if _, err := fmt.Fprintln(w); err != nil {
 				return err
 			}
 		}
-		if _, err := fmt.Fprintln(tw, "FIELD\tVALUE"); err != nil {
-			return err
-		}
+		t := grid("FIELD", "VALUE")
 		fields := [][2]string{
 			{"Profile", row.Name},
 			{"Current", formatBool(row.Current)},
@@ -83,12 +73,13 @@ func WriteConfigProfiles(w io.Writer, rows []ConfigProfileRow) error {
 			)
 		}
 		for _, field := range fields {
-			if _, err := fmt.Fprintf(tw, "%s\t%s\n", field[0], configCell(field[1])); err != nil {
-				return err
-			}
+			t.row(field[0], configCell(field[1]))
+		}
+		if err := t.print(w, ""); err != nil {
+			return err
 		}
 	}
-	return tw.Flush()
+	return nil
 }
 
 func configCell(value string) string {
@@ -96,4 +87,15 @@ func configCell(value string) string {
 		"\t", "\\t", "\r", "\\r", "\n", "\\n",
 		"\u0085", "\\u0085", "\u2028", "\\u2028", "\u2029", "\\u2029",
 	).Replace(empty(value))
+}
+
+// WriteConfigPath keeps the complete path copyable on narrow terminals.
+func WriteConfigPath(w io.Writer, path string) error {
+	path = singleLine(configCell(path))
+	sep := " "
+	if displayWidth("Config file: "+path) > terminalFor(w).width {
+		sep = "\n  "
+	}
+	_, err := fmt.Fprintln(w, "Config file:"+sep+path)
+	return err
 }

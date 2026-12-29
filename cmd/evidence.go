@@ -3,7 +3,6 @@ package cmd
 import (
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 
 	"context"
@@ -27,10 +26,7 @@ func operationCommand(deps Dependencies) *cli.Command {
 				return e
 			}
 			r, err := pve.InspectOperation(ctx, rt.backend, rt.profileName, c.String("node"), c.String("type"), c.Int("vmid"), c.Args().First())
-			if e = output.Write(rt.stdout, rt.format, r, func(w io.Writer) error {
-				_, e := fmt.Fprintf(w, "%s/%s %s %d %s task=%s current=%s identity=%s status=%s %s\n", r.Profile, r.Node, r.Kind, r.VMID, r.UPID, r.TaskStatus, r.CurrentState, r.Identity, r.Status, r.Reason)
-				return e
-			}); e != nil {
+			if e = output.WriteInspection(rt.stdout, rt.format, r); e != nil {
 				return e
 			}
 			return err
@@ -61,10 +57,7 @@ func verifyReceiptCommand(deps Dependencies) *cli.Command {
 				return e
 			}
 			r, err := pve.VerifyReceipt(ctx, rt.backend, rt.profileName, *result.Receipt, rt.sshRunner, rt.sshNode, c.Bool("sha256"), c.Duration("max-age"))
-			if e = output.Write(rt.stdout, rt.format, r, func(w io.Writer) error {
-				_, e := fmt.Fprintf(w, "%s/%s %s inventory=%s content=%s independence=%s recorded_restore=%s status=%s\n", r.Profile, r.Node, r.Volid, r.Inventory, r.Content, r.Independence, r.RecordedRestore, r.Status)
-				return e
-			}); e != nil {
+			if e = output.WriteReceiptCheck(rt.stdout, rt.format, r); e != nil {
 				return e
 			}
 			return err

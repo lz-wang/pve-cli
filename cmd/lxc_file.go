@@ -3,7 +3,6 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"io"
 
 	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"github.com/lz-wang/pve-cli/v3/internal/pve"
@@ -47,10 +46,7 @@ func fileCommand(deps Dependencies, op, args string) *cli.Command {
 				defer cancel()
 			}
 			r, e := pve.NewLXCExecService(guestService("lxc", rt), rt.sshRunner, rt.sshNode).Transfer(ctx, id, o)
-			if werr := output.Write(rt.stdout, rt.format, r, func(w io.Writer) error {
-				_, err := fmt.Fprintf(w, "%s %s %d %q %d %s %s\n", r.Operation, r.Node, id, r.Destination, r.Bytes, r.SHA256, r.Status)
-				return err
-			}); werr != nil {
+			if werr := output.WriteFileResult(rt.stdout, rt.format, r); werr != nil {
 				return werr
 			}
 			return e

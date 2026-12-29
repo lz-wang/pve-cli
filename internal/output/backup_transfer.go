@@ -1,11 +1,6 @@
 package output
 
-import (
-	"fmt"
-	"io"
-	"strings"
-	"text/tabwriter"
-)
+import "io"
 
 // BackupCopyResult reports one cross-profile backup archive transfer.
 type BackupCopyResult struct {
@@ -26,31 +21,11 @@ type BackupCopyResult struct {
 
 func WriteBackupCopyResult(w io.Writer, format string, result BackupCopyResult) error {
 	return Write(w, format, result, func(w io.Writer) error {
-		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
-		if _, err := fmt.Fprintln(tw, "SOURCE\tTARGET\tBYTES\tSHA256\tRESUMED\tSTATUS"); err != nil {
-			return err
-		}
-		sha := result.SHA256
-		if len(sha) > 12 {
-			sha = sha[:12] + "…"
-		}
-		if _, err := fmt.Fprintf(
-			tw,
-			"%s\t%s\t%s\t%s\t%s\t%s\n",
-			result.SourceVolid,
-			strings.TrimSpace(result.TargetPath),
-			FormatBytes(result.Bytes),
-			empty(sha),
-			formatBool(result.Resumed),
-			result.Status,
-		); err != nil {
-			return err
-		}
-		if result.Error != "" {
-			if _, err := fmt.Fprintf(tw, "ERROR\t%s\n", result.Error); err != nil {
-				return err
-			}
-		}
-		return tw.Flush()
+		r := result
+		return writeFields(w, []field{
+			{"Status", r.Status}, {"Source", r.SourceVolid}, {"Target", r.TargetPath},
+			{"Size", FormatBytes(r.Bytes)}, {"SHA256", r.SHA256},
+			{"Resumed", formatBool(r.Resumed)}, {"Error", r.Error},
+		})
 	})
 }

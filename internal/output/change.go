@@ -28,20 +28,24 @@ type ChangePlan struct {
 
 func (p ChangePlan) Write(w io.Writer, format string) error {
 	return Write(w, format, p, func(w io.Writer) error {
-		target := p.Path
-		if p.VMID != 0 {
-			target = fmt.Sprint(p.VMID, " ", target)
+		t := grid("OPERATION", "NODE", "VMID", "TRANSPORT", "STATUS")
+		t.row(p.Operation, p.Node, p.VMID, p.Transport, p.Status)
+		t.note(p.Path)
+		t.note(fmt.Sprintf("activation=%s  applicable=%t  changed=%t  dry-run=%t", p.Activation, p.Applicable, p.Changed, p.DryRun))
+		if err := t.print(w, ""); err != nil {
+			return err
 		}
-		if _, e := fmt.Fprintf(w, "%s %s %s [%s] %s (activation=%s, applicable=%t, changed=%t)\n", p.Operation, p.Node, target, p.Transport, p.Status, p.Activation, p.Applicable, p.Changed); e != nil {
-			return e
-		}
-		for _, c := range p.Changes {
-			if _, e := fmt.Fprintf(w, "%s\t%v -> %v\n", c.Key, c.Before, c.After); e != nil {
-				return e
+		if len(p.Changes) > 0 {
+			values := grid("FIELD", "BEFORE", "AFTER")
+			for _, c := range p.Changes {
+				values.row(c.Key, fmt.Sprint(c.Before), fmt.Sprint(c.After))
+			}
+			if err := values.print(w, "", "AFTER", "BEFORE"); err != nil {
+				return err
 			}
 		}
 		for _, m := range p.Warnings {
-			if _, e := fmt.Fprintln(w, "Warning:", m); e != nil {
+			if _, e := fmt.Fprintln(w, "Warning:", singleLine(m)); e != nil {
 				return e
 			}
 		}

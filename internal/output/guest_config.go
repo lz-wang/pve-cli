@@ -1,7 +1,6 @@
 package output
 
 import (
-	"fmt"
 	"io"
 	"sort"
 )
@@ -20,11 +19,10 @@ func WriteGuestConfig(w io.Writer, format string, result GuestConfig) error {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
+		t := grid("KEY", "VALUE")
 		for _, k := range keys {
-			if _, err := fmt.Fprintf(w, "%s\t%v\n", k, result.Config[k]); err != nil {
-				return err
-			}
+			t.row(k, result.Config[k])
 		}
-		return nil
+		return t.print(w, "settings", "VALUE")
 	})
 }
