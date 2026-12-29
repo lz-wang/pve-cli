@@ -33,7 +33,7 @@ func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
 			}
 			return output.WriteGuestConfig(rt.stdout, rt.format, output.GuestConfig{Resource: kind, VMID: id, Node: row.Node, Config: cfg})
 		}},
-		{Name: "set", Usage: "Set native PVE configuration", ArgsUsage: "VMID", Flags: append(commonControlFlags(), &cli.StringSliceFlag{Name: "set", Usage: "repeatable key=value"}), Action: func(ctx context.Context, c *cli.Command) error {
+		{Name: "set", DisableSliceFlagSeparator: true, Usage: "Set native PVE configuration", ArgsUsage: "VMID", Flags: append(commonControlFlags(), &cli.BoolFlag{Name: "dry-run", Usage: "preview changes without writing"}, &cli.StringSliceFlag{Name: "set", Usage: "repeatable key=value"}), Action: func(ctx context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 1); err != nil {
 				return err
 			}
@@ -48,6 +48,13 @@ func guestConfigCommand(kind string, deps Dependencies) *cli.Command {
 			rt, err := buildRuntime(c, deps)
 			if err != nil {
 				return err
+			}
+			if c.Bool("dry-run") {
+				plan, err := guestService(kind, rt).PreviewConfig(ctx, id, c.String("node"), values)
+				if err != nil {
+					return err
+				}
+				return plan.Write(rt.stdout, rt.format)
 			}
 			rt.tasks.ResultWriter = rt.stdout
 			return guestService(kind, rt).Config(ctx, id, c.String("node"), values)

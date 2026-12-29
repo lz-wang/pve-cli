@@ -107,3 +107,5 @@
 - Linux/macOS/Windows amd64/arm64 构建、校验和、基于 Changelog 的 GitHub Release 与 Homebrew Formula 发布。
 
 保持个人 HomeLab 范围：不提供常驻服务、Web UI、多用户控制平面、任意 REST 透传、定时备份策略或完整 HA/Ceph/SDN 管理。
+
+- VM 和 LXC 原生配置保留值中的逗号。每个键使用一个 `--set`，用 `--dry-run` 预览变更。

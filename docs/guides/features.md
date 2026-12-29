@@ -157,3 +157,5 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 
 The scope stays small: no daemon, Web UI, multi-user control plane, arbitrary
 REST passthrough, scheduled backup policy, or full HA/Ceph/SDN management.
+
+- Repeat `--set` for each key. VM and LXC configuration values retain commas. Use `--dry-run` to preview changes.

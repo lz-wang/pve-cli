@@ -514,3 +514,67 @@ func TestConfigHTTP200NullDataSyncWrite(t *testing.T) {
 		t.Fatalf("put = %d get = %d; must not retry", putCalls, getCalls)
 	}
 }
+
+func TestConfigDryRun(t *testing.T) {
+	b := &verifyingBackend{fakeBackend: &fakeBackend{}, config: map[string]any{"cores": float64(2)}}
+	svc, _ := newVerifyService(t, &fakeGuest{row: output.GuestRow{Kind: "lxc", VMID: 101, Node: "pve1"}}, b, false)
+	p, err := svc.PreviewConfig(t.Context(), 101, "pve1", map[string]string{"mp0": "/mnt/test/app,mp=/data", "password": "hidden", "cores": "2"})
+	if err != nil || len(p.Changes) != 2 || p.Applicable || !p.DryRun || strings.Contains(fmt.Sprint(p), "hidden") {
+		t.Fatal(p, err)
+	}
+}
+
+func TestConfigHTTPProperty(t *testing.T) {
+	putCalls, getCalls := 0, 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodPut && strings.HasSuffix(r.URL.Path, "/lxc/101/config"):
+			putCalls++
+			var data map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&data); err != nil || data["mp0"] != "/mnt/data/app,mp=/data,backup=0" {
+				t.Errorf("invalid property %v %v", data, err)
+			}
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"data":null,"message":"internal error after commit"}`))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/lxc/101/config"):
+			getCalls++
+			_, _ = w.Write([]byte(`{"data":{"mp0":"/mnt/data/app,mp=/data,backup=0"}}`))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/lxc"):
+			_, _ = w.Write([]byte(`{"data":[{"vmid":101,"status":"stopped","name":"ct101","lock":"","type":"lxc"}]}`))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/lxc/101/status/current"):
+			_, _ = w.Write([]byte(`{"data":{"vmid":101,"status":"stopped","name":"ct101"}}`))
+		case r.Method == http.MethodGet && strings.HasSuffix(r.URL.Path, "/status"):
+			_, _ = w.Write([]byte(`{"data":{"status":"online"}}`))
+		default:
+			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+
+	backend, err := NewProxmoxBackend(config.Profile{Endpoint: server.URL, TokenID: "test@pve!cli"}, ClientOptions{TokenSecret: "private-test-token"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	runner := TaskRunner{Format: "json", ResultWriter: &out}
+	svc := NewLXCService(backend, runner, nil, false)
+
+	// resolve() walks nodes -> lxc list; supply a node list first.
+	err = svc.Config(context.Background(), 101, "pve1", map[string]string{"mp0": "/mnt/data/app,mp=/data,backup=0"})
+	if err != nil {
+		t.Fatalf("verified write must not fail the command: %v", err)
+	}
+	result := decodeOperation(t, out.String())
+	if result.Status != "succeeded" || result.Verified == nil || !*result.Verified {
+		t.Fatalf("result = %+v", result)
+	}
+	if !strings.Contains(result.APIError, "internal error after commit") {
+		t.Fatalf("api_error = %q", result.APIError)
+	}
+	// One PUT (no mutation retry) and exactly two config reads: the SDK
+	// guest resolution read plus the verification read.
+	if putCalls != 1 || getCalls != 2 {
+		t.Fatalf("put = %d get = %d; must not retry", putCalls, getCalls)
+	}
+}

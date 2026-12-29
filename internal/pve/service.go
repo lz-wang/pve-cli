@@ -159,7 +159,14 @@ func (s *GuestService) Config(ctx context.Context, vmid int, node string, values
 	if err != nil {
 		return err
 	}
-	return s.submitAndVerify(ctx, guest, vmid, guest.Row().Node, values, values)
+	err = s.submitAndVerify(ctx, guest, vmid, guest.Row().Node, values, values)
+	if err != nil && s.kind == "lxc" && hostMountRequested(values) {
+		var api *APIError
+		if errors.Is(err, ErrPermissionDenied) || (errors.As(err, &api) && strings.Contains(api.Message, "root@pam")) {
+			return fmt.Errorf("%w. %s", err, bindHint)
+		}
+	}
+	return err
 }
 
 // submitAndVerify runs the shared write flow: submit the values, then verify

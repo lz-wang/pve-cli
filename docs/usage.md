@@ -1164,6 +1164,7 @@ pve vm config set VMID
 | `--node` | --node string PVE node name |
 | `--wait` | --wait wait for async task completion |
 | `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--dry-run` | --dry-run preview changes without writing |
 | `--set` | --set string [ --set string ] repeatable key=value |
 | `--name` | --name string exact guest name (including numeric names) |
 
@@ -1684,6 +1685,7 @@ pve lxc config set VMID
 | `--node` | --node string PVE node name |
 | `--wait` | --wait wait for async task completion |
 | `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
+| `--dry-run` | --dry-run preview changes without writing |
 | `--set` | --set string [ --set string ] repeatable key=value |
 | `--name` | --name string exact guest name (including numeric names) |
 
