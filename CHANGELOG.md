@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Treat completed PVE tasks with a warning count as successful. Preserve the warning in wait results and task queries.
+
 ## v3.5.0 - 2026-12-29
 
 - Preserve commas in VM and LXC configuration values. Repeat `--set` for separate keys. Preview native configuration changes with `--dry-run`.

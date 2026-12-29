@@ -171,8 +171,8 @@ func (s *TaskService) Wait(ctx context.Context, upid string, timeout time.Durati
 			ExitStatus: handle.ExitStatus(),
 		}
 	}
-	if handle.Failed() {
-		return row, fmt.Errorf("%w: task %s failed: %s", ErrTaskFailed, info.UPID, exitStatusOrUnknown(handle.ExitStatus()))
+	if waitErr != nil {
+		return row, waitErr
 	}
 	if rowErr != nil {
 		return row, fmt.Errorf("%w: task %s final status: %w", ErrTaskTimeout, info.UPID, rowErr)

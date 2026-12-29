@@ -3,11 +3,12 @@ package pve
 import (
 	"context"
 	"fmt"
-	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"io"
 	"math"
 	"strings"
 	"time"
+
+	"github.com/lz-wang/pve-cli/v3/internal/output"
 )
 
 type TaskRunner struct {
@@ -62,13 +63,22 @@ func (r TaskRunner) Execute(ctx context.Context, task Task) (output.OperationRes
 		result.Error = "task wait failed; continue with task get/log/wait"
 		return result, fmt.Errorf("%w: task %s wait failed: %w", ErrTaskTimeout, task.UPID(), err)
 	}
-	if task.Failed() {
+	// The SDK flags every non-OK exit string as failed, including PVE's
+	// successful completion with a warning count.
+	if taskWarning.MatchString(task.ExitStatus()) {
+		result.Warning = task.ExitStatus()
+	} else if task.Failed() {
 		result.Status = "failed"
 		result.Error = exitStatusOrUnknown(task.ExitStatus())
 		return result, fmt.Errorf("%w: task %s failed: %s", ErrTaskFailed, task.UPID(), result.Error)
 	}
 	result.Status = "succeeded"
 	if r.ErrWriter != nil {
+		if result.Warning != "" {
+			if _, err := fmt.Fprintf(r.ErrWriter, "task %s: %s\n", result.Task, result.Warning); err != nil {
+				return result, err
+			}
+		}
 		if _, err := fmt.Fprintf(r.ErrWriter, "task completed: %s\n", task.UPID()); err != nil {
 			return result, err
 		}

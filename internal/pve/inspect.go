@@ -47,7 +47,11 @@ func InspectOperation(ctx context.Context, b Backend, profile, node, kind string
 	matched := false
 	for _, line := range logs {
 		text := strings.TrimSpace(line.Text)
-		if text == "TASK OK" && task.Status == "error" || strings.HasPrefix(text, "TASK ERROR:") && task.Status == "ok" {
+		marker, isMarker := strings.CutPrefix(text, "TASK ")
+		if isMarker && taskSucceeded(marker) && (task.Status == "error" || task.Status == "ok" && task.ExitStatus != marker) {
+			return unknown("task log conflicts with status")
+		}
+		if strings.HasPrefix(text, "TASK ERROR:") && task.Status == "ok" {
 			return unknown("task log conflicts with status")
 		}
 		if info.Type == "vzdump" {
@@ -85,10 +89,13 @@ func InspectOperation(ctx context.Context, b Backend, profile, node, kind string
 		}
 	}
 	switch {
-	case task.Status == "ok" && task.ExitStatus == "OK":
+	case task.Status == "ok" && taskSucceeded(task.ExitStatus):
+		if taskWarning.MatchString(task.ExitStatus) {
+			r.Reason = task.ExitStatus
+		}
 		r.Status = "succeeded"
 		return r, nil
-	case task.Status == "error" && task.ExitStatus != "" && task.ExitStatus != "OK":
+	case task.Status == "error" && task.ExitStatus != "" && !taskSucceeded(task.ExitStatus):
 		r.Status = "failed"
 		return r, ErrTaskFailed
 	case task.Status == "running" && task.ExitStatus == "":

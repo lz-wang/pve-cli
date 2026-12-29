@@ -13,6 +13,7 @@ type OperationResult struct {
 	Task     string `json:"task,omitempty" yaml:"task,omitempty"`
 	Status   string `json:"status" yaml:"status"`
 	Error    string `json:"error,omitempty" yaml:"error,omitempty"`
+	Warning  string `json:"warning,omitempty" yaml:"warning,omitempty"`
 	// Verified reports the post-write state check for configuration
 	// mutations. nil means the outcome was not verified (submitted async,
 	// unverifiable value, or no verification backend); false means the

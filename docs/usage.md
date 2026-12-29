@@ -448,6 +448,11 @@ commands and can lose data.
 
 ## Tasks, bulk operations and automation
 
+PVE can finish a task with warnings. For example, `WARNINGS: 1` means the task
+completed with one warning. Use `task log` to read the details. Do not repeat
+the operation just because it produced a warning. The `--status ok` filter
+includes completed tasks with warnings.
+
 ```bash
 pve guest shutdown --tag infra --dry-run -o json
 pve guest shutdown --tag infra --yes --jobs 2 --max-targets 20 --wait -o json

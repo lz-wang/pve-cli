@@ -3,6 +3,7 @@ package pve
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -139,9 +140,23 @@ func (b *ProxmoxBackend) taskHandle(upid string) (*proxmox.Task, error) {
 	return task, nil
 }
 
+// PVE reports a completed task with warnings as a count. Only accept
+// the full terminal marker, never a warning embedded in an error message.
+var taskWarning = regexp.MustCompile(`^WARNINGS: [1-9][0-9]*$`)
+
+func taskSucceeded(exit string) bool {
+	return exit == "OK" || taskWarning.MatchString(exit)
+}
+
 func taskRow(task *proxmox.Task) output.TaskRow {
 	if task == nil {
 		return output.TaskRow{}
+	}
+	// The node inventory puts the terminal marker in status. The detail
+	// endpoint returns status=stopped and a separate exitstatus.
+	status, exit := task.Status, task.ExitStatus
+	if exit == "" && taskSucceeded(status) {
+		status, exit = "stopped", status
 	}
 	return output.TaskRow{
 		UPID:       string(task.UPID),
@@ -149,8 +164,8 @@ func taskRow(task *proxmox.Task) output.TaskRow {
 		Type:       task.Type,
 		ID:         task.ID,
 		User:       task.User,
-		Status:     normalizeTaskStatus(task.Status, task.ExitStatus),
-		ExitStatus: task.ExitStatus,
+		Status:     normalizeTaskStatus(status, exit),
+		ExitStatus: exit,
 		StartTime:  unixTime(task.StartTime),
 		EndTime:    unixTime(task.EndTime),
 	}
@@ -165,10 +180,10 @@ func normalizeTaskStatus(status, exitStatus string) string {
 	case TaskStatusUnknown, "":
 		return TaskStatusUnknown
 	case "stopped":
-		switch strings.TrimSpace(exitStatus) {
-		case "":
+		switch {
+		case strings.TrimSpace(exitStatus) == "":
 			return TaskStatusUnknown
-		case "OK":
+		case taskSucceeded(exitStatus) || strings.TrimSpace(exitStatus) == "OK":
 			return TaskStatusOK
 		default:
 			return TaskStatusError

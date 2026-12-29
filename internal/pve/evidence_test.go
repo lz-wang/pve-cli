@@ -16,6 +16,10 @@ const inspectID = "UPID:n:00000001:00000002:60000000:qmstart:101:root@pam:"
 
 func TestInspectOperation(t *testing.T) {
 	for _, tc := range []struct{ status, exit, meta, log, want string }{
+		{"ok", "WARNINGS: 2", "", "TASK WARNINGS: 2", "succeeded"},
+		{"ok", "WARNINGS: 2", "", "TASK ERROR: conflict", "unknown"},
+		{"ok", "WARNINGS: 2", "", "TASK WARNINGS: 1", "unknown"},
+		{"error", "failed", "", "TASK WARNINGS: 2", "unknown"},
 		{"ok", "OK", "ctime=1", "", "succeeded"}, {"running", "", "", "", "running"}, {"error", "failure", "", "", "failed"},
 		{"ok", "OK", "ctime=1800000000", "", "unknown"}, {"ok", "OK", "", "TASK ERROR: conflict", "unknown"}, {"ok", "", "", "", "unknown"},
 	} {
@@ -26,6 +30,9 @@ func TestInspectOperation(t *testing.T) {
 			vms:          map[string]map[int]*fakeGuest{"n": {101: {row: output.GuestRow{Kind: "vm", Node: "n", VMID: 101, Status: "stopped"}}}},
 		}, map[string]any{"meta": tc.meta}}
 		r, e := InspectOperation(context.Background(), b, "a", "n", "vm", 101, inspectID)
+		if tc.want == "succeeded" && tc.exit == "WARNINGS: 2" && r.Reason != tc.exit {
+			t.Fatalf("missing warning: %+v", r)
+		}
 		if r.Status != tc.want || (e == nil) != (tc.want == "succeeded") {
 			t.Fatalf("%+v %v", r, e)
 		}

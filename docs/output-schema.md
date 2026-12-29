@@ -11,6 +11,11 @@ wait; `succeeded` and `failed` reflect confirmed outcomes. `unknown` includes
 wait timeout/interruption and failed post-operation verification. A task ID is
 preserved whenever PVE returned one. `cancel_requested` does not imply stopped.
 Task inventory retains its own `running/ok/error/unknown` vocabulary.
+A completed task with a positive warning count has `status=ok`.
+Task rows preserve the PVE marker in `exit_status`, for example `WARNINGS: 1`.
+After a successful wait, `OperationResult` reports `succeeded` and includes
+the marker in the optional `warning` field. A successful `operation inspect`
+reports the marker in `reason`. Conflicting evidence still gives an unknown outcome.
 
 Configuration mutations additionally carry optional `verified` (post-write
 state check, tri-state) and `api_error` (preserved sanitized API failure when
@@ -261,6 +266,7 @@ and unknown. An unknown outcome requires a new state check.
 | `task` | `string` | yes |
 | `status` | `string` | no |
 | `error` | `string` | yes |
+| `warning` | `string` | yes |
 | `verified` | `*bool` | yes |
 | `api_error` | `string` | yes |
 | `archive` | `string` | no |
@@ -364,6 +370,7 @@ and unknown. An unknown outcome requires a new state check.
 | `task` | `string` | yes |
 | `status` | `string` | no |
 | `error` | `string` | yes |
+| `warning` | `string` | yes |
 | `verified` | `*bool` | yes |
 | `api_error` | `string` | yes |
 
@@ -819,6 +826,7 @@ and unknown. An unknown outcome requires a new state check.
 | `task` | `string` | yes |
 | `status` | `string` | no |
 | `error` | `string` | yes |
+| `warning` | `string` | yes |
 | `verified` | `*bool` | yes |
 | `api_error` | `string` | yes |
 | `slot` | `string` | no |
