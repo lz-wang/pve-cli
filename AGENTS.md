@@ -43,5 +43,7 @@
 - 仅修改文档时执行 `git diff --check`。任务另有验证要求时一并执行。
 - 修改生成源后执行 `make docs`，核对输出，再执行 `make docs-check`。
 - 命令、选项、输出契约、安全行为或支持的流程变化时，同次更新[英文功能清单](docs/guides/features.md)和[中文功能清单](docs/guides/features-zh.md)。
+- 项目特性新增、修改或移除时，必须在同一变更中同步更新 [pve-cli 使用技能](skills/pve-cli/SKILL.md)，按影响范围修改入口或参考页。覆盖命令、参数、默认值、输出、权限、执行通道和操作流程的变化。
+- Skill 按渐进式披露组织。入口保留任务路由、执行前约束和结果要求，详细步骤放入 `skills/pve-cli/references/`。Skill 入口必须明确要求对 PVE 环境执行不可逆操作前先请求并获得用户允许。普通配置切换、本地文件写入和可逆的日常操作无需额外授权。保留 CLI 原有确认机制及 `--yes` 使用约束。更新后对照当前 CLI 核对示例、链接和授权边界。
 - 创建或推送发布标签前，先更新 [CHANGELOG.md](CHANGELOG.md) 的对应版本条目。
 - GitHub Release 说明以该版本的更新日志为准。
