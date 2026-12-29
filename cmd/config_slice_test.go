@@ -2,8 +2,9 @@ package cmd
 
 import (
 	"context"
-	"github.com/urfave/cli/v3"
 	"testing"
+
+	"github.com/urfave/cli/v3"
 )
 
 func TestNativePropertyFlags(t *testing.T) {

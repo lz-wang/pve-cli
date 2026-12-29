@@ -39,7 +39,80 @@ Slices are arrays; omitted optional fields are absent in both JSON and YAML.
 
 The following reference is generated from the actual output structs.
 
+## Host and mount results
+
+Disk and filesystem lists return arrays. Detail commands return one object.
+Sizes and available space use bytes. A missing path has `exists=false`.
+Its inode, owner, mode and filesystem describe `resolved_parent`.
+An empty UUID means that findmnt did not supply one.
+ID maps distinguish configured ranges from live ranges. A null host ID indicates
+an unmapped request. A mismatch blocks automatic ownership changes.
+
+Mountpoint lists return arrays. A single mountpoint includes its original options.
+Backup coverage describes the configuration, not the contents of an archive.
+Checks return a row per observation. FAIL causes exit 1. UNKNOWN causes exit 5
+unless a check failed. WARN and SKIP do not fail the command.
+Owner mode checks assess static owner bits. They do not test ACLs or write data.
+
+ChangePlan shows the requested delta. On a preview, `changed` means that the
+requested state differs from the current state. Check `status` before assuming
+that a write succeeded. Values include preview, unchanged, succeeded, failed
+and unknown. An unknown outcome requires a new state check.
+
 <!-- GENERATED_REFERENCE -->
+
+## MapRange
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `kind` | `string` | no |
+| `container` | `int` | no |
+| `host` | `int` | no |
+| `count` | `int` | no |
+
+## MappedID
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `container` | `int` | no |
+| `host` | `*int` | no |
+| `mapped` | `bool` | no |
+
+## IDMapping
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `vmid` | `int` | no |
+| `unprivileged` | `bool` | no |
+| `source` | `string` | no |
+| `ranges` | `[]output.MapRange` | no |
+| `runtime` | `string` | no |
+| `runtime_ranges` | `[]output.MapRange` | no |
+| `uid` | `*output.MappedID` | no |
+| `gid` | `*output.MappedID` | no |
+
+## Mountpoint
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `vmid` | `int` | no |
+| `slot` | `string` | no |
+| `type` | `string` | no |
+| `source` | `string` | no |
+| `target` | `string` | no |
+| `read_only` | `bool` | no |
+| `backup` | `string` | no |
+| `options` | `map[string]string` | no |
+
+## MountCheck
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `vmid` | `int` | no |
+| `slot` | `string` | no |
+| `check` | `string` | no |
+| `status` | `string` | no |
+| `detail` | `string` | no |
 
 ## ChangePlan
 
@@ -94,6 +167,8 @@ The following reference is generated from the actual output structs.
 
 | Field | Go / wire value type | May be omitted |
 |---|---|---|
+| `inode` | `uint64` | no |
+| `mount_id` | `int` | no |
 | `node` | `string` | no |
 | `path` | `string` | no |
 | `exists` | `bool` | no |

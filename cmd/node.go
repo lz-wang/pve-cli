@@ -14,7 +14,7 @@ func newNodeCommand(deps Dependencies) *cli.Command {
 		Name:  "node",
 		Usage: "Inspect PVE nodes",
 		Commands: []*cli.Command{
-			nodeStorageCommand(deps, "disk"), nodeStorageCommand(deps, "filesystem"),
+			nodeDirCommand(deps), nodeStorageCommand(deps, "disk"), nodeStorageCommand(deps, "filesystem"),
 			maintenanceCommand(deps), nodePowerCommand("reboot", deps),
 			nodePowerCommand("shutdown", deps),
 			{

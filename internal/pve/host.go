@@ -115,6 +115,7 @@ var dataPath = regexp.MustCompile(`^/(mnt|media|srv)/[a-zA-Z0-9_./+-]+$`)
 func cleanAbsolute(p string) bool {
 	return path.IsAbs(p) && path.Clean(p) == p && !strings.ContainsAny(p, "\x00\r\n,")
 }
+
 func safeData(p string) bool { return cleanAbsolute(p) && dataPath.MatchString(p) }
 
 func (h Host) Stat(ctx context.Context, p string) (output.Filesystem, error) {

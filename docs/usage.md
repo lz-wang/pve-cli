@@ -49,7 +49,7 @@ files offer interactive setup; interrupted prompts preserve existing files.
 ### Optional host SSH transport
 
 Profiles may declare an SSH section for host operations the REST API cannot
-express (`lxc exec`, offline maintenance, backup file transfer):
+express (`lxc exec`, offline maintenance, file transfer, host paths and bind mounts):
 
 ```yaml
 profiles:
@@ -728,6 +728,73 @@ Verification supports file archives on directory storage. PBS snapshots are outs
 A historical copy identifies the source archive. Its VMID cannot establish the identity of a current guest.
 A recorded restore result describes the earlier restore stage. Verify boot and applications separately.
 Shared storage or profile aliases can expose the same file on multiple hosts.
+
+## Host storage and container data
+
+Use `node disk ls --partitions` and `node disk smart /dev/sdb` for API queries.
+These commands do not modify disks. Use `storage ls` for PVE storage pools.
+Select a node with `--node` if the API lists multiple nodes.
+
+The following example assumes a stopped, unprivileged container. Replace the
+paths and IDs with your values. Check the disk identity before you write.
+
+```bash
+pve doctor --ssh
+pve node filesystem ls
+pve node filesystem get /mnt/data/app
+pve lxc idmap 201 --uid 1500 --gid 1500
+pve node dir create /mnt/data/app --expect-mount /mnt/data \
+  --lxc 201 --container-uid 1500 --container-gid 1500 --mode 0700 --dry-run
+```
+
+Review the preview. Repeat the last command without `--dry-run`. Then check
+the directory and preview the binding.
+
+```bash
+pve node dir stat /mnt/data/app
+pve lxc mountpoint add 201 --source /mnt/data/app --target /data \
+  --expect-mount /mnt/data --transport ssh --dry-run
+```
+
+Review the selected slot. Repeat the add command without `--dry-run`.
+Use the actual slot in these examples.
+
+```bash
+pve lxc mountpoint ls 201
+pve lxc mountpoint get 201 mp0
+pve lxc mountpoint check 201 mp0 --expect-mount /mnt/data \
+  --container-uid 1500 --container-gid 1500
+pve lxc mountpoint set 201 mp0 --read-only --expect-mount /mnt/data --transport ssh --dry-run
+pve lxc mountpoint remove 201 mp0 --transport ssh --dry-run
+```
+
+- Mount lists and individual entries use the API. Host paths, ID maps and bind checks use SSH.
+  The CLI sends a fixed Python 3 program over standard input. It installs no files.
+  The host needs Linux procfs and findmnt. Container probes also use pct and lxc-info.
+  Host writes require root over SSH. API errors never trigger an SSH fallback.
+- Filesystem queries report the nearest existing parent for a missing path.
+  In that case, the attributes describe the parent. The CLI rejects symlink components.
+- Create only the final directory. Its parents must belong to root.
+  Group and other users must have no write access to these parents.
+  Use a dedicated data mount below `/mnt`, `/media` or `/srv`.
+  Specify `--expect-mount` for create, set and bind add.
+  Add `--expect-uuid` to check the filesystem UUID.
+  Use simple paths with letters, digits, underscores, dots, plus signs or hyphens.
+- Specify host `--uid` and `--gid`, or use the container IDs with `--lxc`.
+  Specify all three attributes for `node dir set`. Changes apply only to the named directory.
+  Create leaves a matching directory unchanged. Use set to change existing attributes.
+- The binding must refer to a directory. The CLI does not change volume or device mounts.
+  Add selects the lowest free slot by default. Set preserves other options.
+  Use `--read-only=false` to restore write access. Remove preserves host data.
+  Stop the container first. The CLI never stops or restarts it for these changes.
+  The CLI checks the configuration digest before PVE applies the change.
+- Confirm each write locally. Only explicit `--yes` skips confirmation.
+  Check the result after a connection loss. The CLI does not repeat writes.
+- **Back up bind data separately.** vzdump excludes this data even if a mount option suggests otherwise.
+  Verify disk availability before automatic startup. A successful check applies only at the time of the check.
+- Use `vm config set` or `lxc config set` with one `--set` per key.
+  A comma stays in the value. Native `--dry-run` compares requested values with current API fields.
+  It cannot guarantee server acceptance or determine when every field takes effect.
 
 <!-- GENERATED_REFERENCE -->
 
@@ -1629,6 +1696,128 @@ pve lxc pull VMID REMOTE LOCAL
 | `--yes` | --yes skip replacement confirmation |
 | `--timeout` | --timeout duration transfer deadline (default: 0s) |
 
+### `pve lxc mountpoint ls`
+
+Inspect LXC mounts via API
+
+```text
+pve lxc mountpoint ls VMID
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--name` | --name string exact guest name (including numeric names) |
+
+### `pve lxc mountpoint get`
+
+Inspect LXC mounts via API
+
+```text
+pve lxc mountpoint get VMID SLOT
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
+### `pve lxc mountpoint check`
+
+Check backup coverage and verify host paths and active bindings over SSH
+
+```text
+pve lxc mountpoint check VMID [SLOT]
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--expect-mount` | --expect-mount string required filesystem mount point for writes |
+| `--expect-uuid` | --expect-uuid string expected filesystem UUID |
+| `--container-uid` | --container-uid int UID inside the container (default: -1) |
+| `--container-gid` | --container-gid int GID inside the container (default: -1) |
+
+### `pve lxc mountpoint add`
+
+add a directory binding on a stopped container via SSH
+
+```text
+pve lxc mountpoint add VMID
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--dry-run` | --dry-run preview only |
+| `--yes` | --yes skip local confirmation |
+| `--transport` | --transport string specify ssh for bind changes **Required.** |
+| `--slot` | --slot string mpN (default: first free slot) |
+| `--expect-mount` | --expect-mount string required filesystem mount point for writes |
+| `--expect-uuid` | --expect-uuid string expected filesystem UUID |
+| `--source` | --source string host directory **Required.** |
+| `--target` | --target string absolute container path **Required.** |
+| `--read-only` | --read-only mount read-only |
+| `--backup` | --backup only false is valid for a bind mount |
+| `--name` | --name string exact guest name (including numeric names) |
+
+### `pve lxc mountpoint set`
+
+set a directory binding on a stopped container via SSH
+
+```text
+pve lxc mountpoint set VMID SLOT
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--dry-run` | --dry-run preview only |
+| `--yes` | --yes skip local confirmation |
+| `--transport` | --transport string specify ssh for bind changes **Required.** |
+| `--expect-mount` | --expect-mount string required filesystem mount point for writes |
+| `--expect-uuid` | --expect-uuid string expected filesystem UUID |
+| `--source` | --source string host directory |
+| `--target` | --target string absolute container path |
+| `--read-only` | --read-only mount read-only |
+| `--backup` | --backup only false is valid for a bind mount |
+
+### `pve lxc mountpoint remove`
+
+remove a directory binding on a stopped container via SSH
+
+```text
+pve lxc mountpoint remove VMID SLOT
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--dry-run` | --dry-run preview only |
+| `--yes` | --yes skip local confirmation |
+| `--transport` | --transport string specify ssh for bind changes **Required.** |
+
+### `pve lxc idmap`
+
+Inspect configured and live container ID mappings over SSH
+
+```text
+pve lxc idmap VMID
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--uid` | --uid int (default: -1) |
+| `--gid` | --gid int (default: -1) |
+| `--name` | --name string exact guest name (including numeric names) |
+
 ### `pve lxc mount`
 
 Mount a stopped container's rootfs on the host (emergency maintenance)
@@ -1910,6 +2099,65 @@ pve lxc delete VMID
 | `--wait` | --wait wait for async task completion |
 | `--wait-timeout` | --wait-timeout duration task wait timeout (default: 0s) |
 | `--name` | --name string exact guest name (including numeric names) |
+
+### `pve node dir stat`
+
+Inspect a path over SSH
+
+```text
+pve node dir stat PATH
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
+### `pve node dir create`
+
+create directory attributes over SSH without recursion
+
+```text
+pve node dir create PATH
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--expect-mount` | --expect-mount string required filesystem mount point for writes |
+| `--expect-uuid` | --expect-uuid string expected filesystem UUID |
+| `--dry-run` | --dry-run preview only |
+| `--yes` | --yes skip local confirmation |
+| `--container-uid` | --container-uid int UID inside the container (default: -1) |
+| `--container-gid` | --container-gid int GID inside the container (default: -1) |
+| `--mode` | --mode string octal permissions **Required.** |
+| `--uid` | --uid int host UID (default: -1) |
+| `--gid` | --gid int host GID (default: -1) |
+| `--lxc` | --lxc string map IDs for this container |
+
+### `pve node dir set`
+
+set directory attributes over SSH without recursion
+
+```text
+pve node dir set PATH
+```
+
+| Flag | Description and default |
+|---|---|
+| `--node` | --node string PVE node name |
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+| `--expect-mount` | --expect-mount string required filesystem mount point for writes |
+| `--expect-uuid` | --expect-uuid string expected filesystem UUID |
+| `--dry-run` | --dry-run preview only |
+| `--yes` | --yes skip local confirmation |
+| `--container-uid` | --container-uid int UID inside the container (default: -1) |
+| `--container-gid` | --container-gid int GID inside the container (default: -1) |
+| `--mode` | --mode string octal permissions **Required.** |
+| `--uid` | --uid int host UID (default: -1) |
+| `--gid` | --gid int host GID (default: -1) |
+| `--lxc` | --lxc string map IDs for this container |
 
 ### `pve node disk ls`
 

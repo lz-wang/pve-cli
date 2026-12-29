@@ -17,6 +17,15 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 - `backup verify-receipt` checks the selected target inventory. Use `--max-age` to limit receipt age and `--sha256` to check content.
   A matching digest cannot prove physical independence or application recovery.
 
+## Host storage and LXC bindings
+
+- Repeat `--set` for each key. VM and LXC configuration values retain commas. Use `--dry-run` to preview changes.
+- Read physical disks, partitions and SMART data via API. Locate host filesystems and inspect free space over SSH.
+- Create or update a single data directory with explicit mount and identity checks.
+- Inspect LXC ID ranges. Map container IDs to host ownership. Check live bindings and backup exclusions.
+- Use `lxc mountpoint` for stopped-container bind changes over explicit SSH. Preview, confirm and verify each change.
+- Check host prerequisites with `doctor --ssh`. The probe does not test write access.
+
 ## Independent HomeLab hosts
 
 - Read-only status, checks, guest lists, storage usage, tasks, and backup audits
@@ -157,6 +166,3 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 
 The scope stays small: no daemon, Web UI, multi-user control plane, arbitrary
 REST passthrough, scheduled backup policy, or full HA/Ceph/SDN management.
-
-- Repeat `--set` for each key. VM and LXC configuration values retain commas. Use `--dry-run` to preview changes.
-- Read physical disks, partitions and SMART data via API. Locate host filesystems and inspect free space over SSH.

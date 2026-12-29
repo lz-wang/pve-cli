@@ -117,5 +117,17 @@ func (r *DoctorResult) checkSSH(ctx context.Context, profile *ssh.Profile, optio
 		}
 		r.add("SSH_TOOL_"+tool, status, message)
 	}
+	var caps map[string]bool
+	host := Host{Node: profile.Node, Binding: profile.Node, Runner: runner}
+	probeErr := host.call(ctx, "capabilities", nil, &caps, false)
+	for _, name := range []string{"SSH_DISK", "SSH_FILESYSTEM", "SSH_DIR_STAT", "SSH_DIR_MANAGE", "SSH_LXC_CONFIG", "SSH_LXC_BIND", "SSH_LXC_IDMAP"} {
+		if probeErr != nil {
+			r.add(name, output.DoctorStatusUnknown, "check Python 3 and host probe availability")
+		} else if caps[name] {
+			r.add(name, output.DoctorStatusOK, "prerequisites detected. Write access was not tested")
+		} else {
+			r.add(name, output.DoctorStatusWarn, "optional host prerequisite unavailable")
+		}
+	}
 	r.add("SSH_CAPABILITIES", output.DoctorStatusWarn, "tool presence does not prove storage permissions, free space or successful container execution; no operation was performed")
 }

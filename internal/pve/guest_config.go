@@ -3,12 +3,13 @@ package pve
 import (
 	"context"
 	"fmt"
-	"github.com/lz-wang/pve-cli/v3/internal/output"
 	"maps"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/lz-wang/pve-cli/v3/internal/output"
 )
 
 // NativeConfigBackend retrieves native dynamic configuration fields.
@@ -23,6 +24,7 @@ func guestPath(kind, node string, id int) string {
 	}
 	return fmt.Sprintf("/nodes/%s/%s/%d", url.PathEscape(node), apiKind, id)
 }
+
 func (b *ProxmoxBackend) GuestConfig(ctx context.Context, kind, node string, id int) (map[string]any, error) {
 	var cfg map[string]any
 	err := b.client.Get(ctx, guestPath(kind, node, id)+"/config", &cfg)
@@ -52,6 +54,7 @@ func (s *GuestService) NativeConfig(ctx context.Context, id int, node string) (m
 	}
 	return result, nil
 }
+
 func sensitiveConfigKey(k string) bool {
 	k = strings.ToLower(k)
 	return strings.Contains(k, "password") || strings.Contains(k, "secret") || strings.Contains(k, "token") || strings.Contains(k, "privatekey")

@@ -2,10 +2,11 @@ package pve
 
 import (
 	"fmt"
-	"github.com/lz-wang/pve-cli/v3/internal/config"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/lz-wang/pve-cli/v3/internal/config"
 )
 
 func TestDiskAPI(t *testing.T) {

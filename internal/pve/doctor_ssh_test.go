@@ -26,6 +26,8 @@ func (r *doctorSSHRunner) Run(ctx context.Context, _ io.Reader, _, _ io.Writer, 
 		return ssh.Result{}, ctx.Err()
 	}
 	switch command {
+	case "python3":
+		return ssh.Result{Stdout: `{"SSH_LXC_BIND":true}`}, nil
 	case "hostname":
 		return ssh.Result{Stdout: r.host + "\n"}, nil
 	case "id":
@@ -54,13 +56,13 @@ func TestDoctorSSHChecks(t *testing.T) {
 		wantFailed bool
 		wantCalls  int
 	}{
-		{name: "healthy", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, host: "n", wantCalls: 13},
+		{name: "healthy", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, host: "n", wantCalls: 14},
 		{name: "offline", profile: &ssh.Profile{Host: "lab", Node: "n"}, offline: true},
 		{name: "no ssh", wantFailed: true},
 		{name: "no node", profile: &ssh.Profile{Host: "lab"}, known: true, wantFailed: true},
 		{name: "api unknown", profile: &ssh.Profile{Host: "lab", Node: "n"}, wantFailed: true},
 		{name: "wrong host", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, host: "other", wantFailed: true, wantCalls: 1},
-		{name: "missing tool", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, host: "n", missing: "pct", wantFailed: true, wantCalls: 13},
+		{name: "missing tool", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, host: "n", missing: "pct", wantFailed: true, wantCalls: 14},
 		{name: "connection error", profile: &ssh.Profile{Host: "lab", Node: "n"}, known: true, fail: true, wantFailed: true, wantCalls: 1},
 		{name: "missing key", profile: &ssh.Profile{Host: "lab", Node: "n", IdentityFile: "/missing/key"}, known: true, wantFailed: true},
 	} {

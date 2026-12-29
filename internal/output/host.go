@@ -28,6 +28,8 @@ type HostSMART struct {
 }
 
 type Filesystem struct {
+	Inode            uint64 `json:"inode" yaml:"inode"`
+	MountID          int    `json:"mount_id" yaml:"mount_id"`
 	Node             string `json:"node" yaml:"node"`
 	Path             string `json:"path" yaml:"path"`
 	Exists           bool   `json:"exists" yaml:"exists"`
@@ -71,4 +73,47 @@ func WriteRows(w io.Writer, format string, data any, header string, rows [][]any
 		}
 		return tw.Flush()
 	})
+}
+
+type MapRange struct {
+	Kind      string `json:"kind" yaml:"kind"`
+	Container int    `json:"container" yaml:"container"`
+	Host      int    `json:"host" yaml:"host"`
+	Count     int    `json:"count" yaml:"count"`
+}
+
+type IDMapping struct {
+	VMID          int        `json:"vmid" yaml:"vmid"`
+	Unprivileged  bool       `json:"unprivileged" yaml:"unprivileged"`
+	Source        string     `json:"source" yaml:"source"`
+	Ranges        []MapRange `json:"ranges" yaml:"ranges"`
+	Runtime       string     `json:"runtime" yaml:"runtime"`
+	RuntimeRanges []MapRange `json:"runtime_ranges" yaml:"runtime_ranges"`
+	UID           *MappedID  `json:"uid" yaml:"uid"`
+	GID           *MappedID  `json:"gid" yaml:"gid"`
+}
+
+type MappedID struct {
+	Container int  `json:"container" yaml:"container"`
+	Host      *int `json:"host" yaml:"host"`
+	Mapped    bool `json:"mapped" yaml:"mapped"`
+}
+
+type Mountpoint struct {
+	VMID     int               `json:"vmid" yaml:"vmid"`
+	Slot     string            `json:"slot" yaml:"slot"`
+	Type     string            `json:"type" yaml:"type"`
+	Source   string            `json:"source" yaml:"source"`
+	Target   string            `json:"target" yaml:"target"`
+	ReadOnly bool              `json:"read_only" yaml:"read_only"`
+	Backup   string            `json:"backup" yaml:"backup"`
+	Options  map[string]string `json:"options" yaml:"options"`
+}
+
+type MountCheck struct {
+	VMID   int    `json:"vmid" yaml:"vmid"`
+	Slot   string `json:"slot" yaml:"slot"`
+	Check  string `json:"check" yaml:"check"`
+	Status string `json:"status" yaml:"status"`
+	Detail string `json:"detail" yaml:"detail"`
 }

@@ -14,6 +14,21 @@ import (
 // contract violation this test guards against. Keep the list in sync when a
 // command gains or loses structured output.
 var structuredOutputCommands = map[string]bool{
+	"lxc idmap":             true,
+	"lxc mountpoint ls":     true,
+	"lxc mountpoint get":    true,
+	"lxc mountpoint add":    true,
+	"lxc mountpoint set":    true,
+	"lxc mountpoint remove": true,
+	"lxc mountpoint check":  true,
+	"node dir stat":         true,
+	"node dir create":       true,
+	"node dir set":          true,
+	"node disk ls":          true,
+	"node disk smart":       true,
+	"node filesystem ls":    true,
+	"node filesystem get":   true,
+
 	"backup restore-plan":   true,
 	"backup delete":         true,
 	"backup audit":          true,
