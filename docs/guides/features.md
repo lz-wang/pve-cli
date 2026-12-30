@@ -6,6 +6,8 @@ A resource-oriented, single-binary Proxmox VE CLI for a personal HomeLab.
 See [usage](../usage.md) for every command, flag, default and argument, and
 [output schema](../output-schema.md) for the JSON/YAML contract.
 
+- The [pve-cli skill](../../skills/pve-cli/SKILL.md) covers installation, version checks, command selection and task verification.
+
 - Completed tasks with a PVE warning count retain the warning and count as successful.
 
 - Verified LXC push/pull with explicit replacement. SSH setup hints and distinct interruption errors.

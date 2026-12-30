@@ -6,6 +6,8 @@
 全部命令、参数与默认值见[使用指南](../usage.md)，JSON/YAML 契约见
 [输出 Schema](../output-schema.md)。
 
+- [pve-cli 技能](../../skills/pve-cli/SKILL.md)说明安装更新、版本检查、命令选择和任务验证。
+
 - 任务已完成且 PVE 返回警告计数时，CLI 保留警告并按成功处理。
 
 - LXC 单文件上传和下载强制校验 SHA-256，覆盖需确认。增加 SSH 配置提示，区分超时、取消和远程失败。

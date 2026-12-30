@@ -26,6 +26,23 @@ make build
 bin/pve version
 ```
 
+## Agent skill
+
+[![skills.sh](https://skills.sh/b/lz-wang/pve-cli)](https://skills.sh/lz-wang/pve-cli)
+
+The [pve-cli skill](skills/pve-cli/SKILL.md) helps agents select commands, confirm irreversible operations and verify task results.
+Install the `pve` binary separately. With Node.js and npm available, run the first command to install the skill.
+Use the next two commands to check for changes and update only this skill.
+
+```sh
+npx skills add lz-wang/pve-cli --skill pve-cli
+npx skills check pve-cli
+npx skills update pve-cli
+```
+
+For manual installation, select a [release tag](https://github.com/lz-wang/pve-cli/tags) and copy the entire `skills/pve-cli/` directory into your agent's skills directory.
+See [installation and updates](skills/pve-cli/references/installation.md) and [recent changes](skills/pve-cli/references/changes.md).
+
 ## Daily operations
 
 ```bash

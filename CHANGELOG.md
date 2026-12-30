@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v3.6.1 - 2026-12-30
+
+- Document how to install and update the pve-cli skill, check CLI compatibility and review recent changes.
+- Verify the skill version, discovery and isolated installation before release. CLI commands and output remain unchanged.
+
 ## v3.6.0 - 2026-12-30
 
 - Adapt terminal tables to the available width. Align numbers and keep full task IDs, volume IDs, and paths. Use `NO_COLOR=1` to disable color.

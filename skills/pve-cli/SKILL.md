@@ -1,11 +1,20 @@
 ---
 name: pve-cli
 description: Use the pve CLI to inspect and manage Proxmox VE nodes, VMs, LXC containers, storage, backups, migrations, and tasks. Use this skill for HomeLab operations, command selection, and troubleshooting PVE task results.
+metadata:
+  repository: "https://github.com/lz-wang/pve-cli"
+  skill-path: "skills/pve-cli"
+  version: "3.6.1"
+  cli: "pve"
+  min-cli-version: "3.6.0"
 ---
 
 # PVE CLI
 
 Use this project's `pve` executable. Stay within the user's request. For advice or a review, explain the steps without changing the environment.
+
+For installation, updates or incompatible commands, read [installation and updates](references/installation.md).
+For version differences, read [recent changes](references/changes.md).
 
 ## Decide when to ask
 

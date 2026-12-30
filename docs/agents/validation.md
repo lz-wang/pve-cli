@@ -32,6 +32,18 @@
 `make go-check` 检查 gofmt、模块一致性、模块校验和及 go vet。只有 `make fmt` 和包含该目标的 `all`、`validate` 会修复格式。
 `make go-test` 与 `make go-build` 分别沿用 `make test` 和 `make build` 的参数。
 
+### Skill 发布检查
+
+先同步 `skills/pve-cli/SKILL.md` 的版本和 CHANGELOG。按 CLI 变化更新近期说明、示例与最低兼容版本。
+在候选提交运行以下命令。将示例标签换成目标标签。
+
+```sh
+make build VERSION=v3.6.1
+python3 scripts/check-skill.py v3.6.1
+```
+
+检查需要 Python 3.9+、Node.js 和 npm。脚本在临时目录用 `skills@1.13.1` 发现并安装本地 Skill，关闭遥测，核对版本、文件和引用。CLI 只执行版本和帮助命令，不连接 PVE。另用最低支持版本核对示例。发布后按 [README](../../README.md#agent-skill) 单独验证公开来源。
+
 ### 平台构建和报告
 
 - 用 `make version` 查看默认版本。用 `make build-os GOOS=linux GOARCH=amd64 VERSION=v3.4.0` 生成指定版本的二进制文件及 SHA-256。可用 `COMMIT`、`DATE` 指定构建信息。

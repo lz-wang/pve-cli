@@ -1,0 +1,21 @@
+# Recent changes
+
+v3.6.1 adds installation and update guidance. It retains the v3.6.0 CLI behavior.
+See the [full changelog](https://github.com/lz-wang/pve-cli/blob/main/CHANGELOG.md) for all releases.
+
+## v3.6.0
+
+Use JSON or YAML for scripts. Terminal tables now adapt to the available width.
+Check `cpu_missing` and `mem_missing` before interpreting LXC usage. A missing measurement differs from a measured zero.
+Review incomplete profiles before comparing totals.
+
+## v3.5.1
+
+Completed tasks with warning counts can succeed. Report the warnings.
+Use `operation inspect` to investigate conflicting results before taking further action.
+
+## v3.5.0
+
+Repeat `--set` for separate keys. Commas now remain part of a value.
+Use `doctor --ssh` before host operations. Directory bindings require explicit SSH transport.
+Back up bind sources separately from guest archives.
