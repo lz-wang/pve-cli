@@ -229,7 +229,7 @@ jobs:
         with:
           ref: ${{ needs.test.outputs.revision }}
           persist-credentials: false
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v7
         with:
           artifact-ids: ${{ needs.test.outputs.coverage_artifact }}
           merge-multiple: true
@@ -424,7 +424,7 @@ jobs:
           fi
 
       - name: Download release artifacts
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v7
         with:
           pattern: pve-*
           path: release-assets
