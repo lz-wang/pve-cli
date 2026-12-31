@@ -360,15 +360,63 @@ jobs:
 
       - name: Upload archive and checksum to WebDAV
         continue-on-error: true
-        uses: bxb100/action-upload-webdav@v1
-        with:
-          webdav_address: ${{ secrets.WEBDAV_SERVER }}
-          webdav_username: ${{ secrets.WEBDAV_USERNAME }}
-          webdav_password: ${{ secrets.WEBDAV_PASSWORD }}
-          webdav_upload_path: "/Shares/github/${{ github.repository }}/${{ needs.test.outputs.version }}"
-          files: |
-            dist/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
-            dist/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}.sha256
+        shell: python
+        env:
+          WEBDAV_SERVER: ${{ secrets.WEBDAV_SERVER }}
+          WEBDAV_USERNAME: ${{ secrets.WEBDAV_USERNAME }}
+          WEBDAV_PASSWORD: ${{ secrets.WEBDAV_PASSWORD }}
+          REMOTE_DIR: Shares/github/${{ github.repository }}/${{ needs.test.outputs.version }}
+          ARCHIVE: dist/pve_${{ needs.test.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}.${{ matrix.archive }}
+        run: |
+          from base64 import b64encode
+          from http.client import HTTPException
+          from os import environ, fstat
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.parse import quote
+          from urllib.request import Request, urlopen
+
+          server = environ["WEBDAV_SERVER"].rstrip("/")
+          user, password = environ["WEBDAV_USERNAME"], environ["WEBDAV_PASSWORD"]
+          if not (server and user and password):
+              raise SystemExit("Missing WebDAV configuration")
+          auth = b64encode(f"{user}:{password}".encode()).decode()
+
+          def send(method, url, data=None):
+              try:
+                  request = Request(url, method=method, data=data)
+                  request.add_unredirected_header("Authorization", "Basic " + auth)
+                  if method == "PROPFIND":
+                      request.add_header("Depth", "0")
+                  if data is not None:
+                      request.add_header("Content-Length", str(fstat(data.fileno()).st_size))
+                      request.add_header("Content-Type", "application/octet-stream")
+                  with urlopen(request, timeout=120) as response:
+                      return response.status
+              except HTTPError as error:
+                  error.close()
+                  return error.code
+              except (OSError, HTTPException, ValueError):
+                  raise SystemExit(f"WebDAV {method} failed") from None
+
+          directory = server
+          for part in environ["REMOTE_DIR"].split("/"):
+              directory += "/" + quote(part)
+              status = send("PROPFIND", directory + "/")
+              if status == 404:
+                  status = send("MKCOL", directory + "/")
+                  # Another matrix job can create the same collection first.
+                  if status == 405:
+                      status = send("PROPFIND", directory + "/")
+              if not 200 <= status < 300:
+                  raise SystemExit(f"WebDAV directory check failed (HTTP {status})")
+
+          for path in (Path(environ["ARCHIVE"]), Path(environ["ARCHIVE"] + ".sha256")):
+              with path.open("rb") as data:
+                  status = send("PUT", directory + "/" + quote(path.name), data)
+              if not 200 <= status < 300:
+                  raise SystemExit(f"WebDAV upload failed for {path.name} (HTTP {status})")
+              print(f"Uploaded {path.name} (HTTP {status})")
 
       - name: Upload release artifact
         if: ${{ needs.test.outputs.is_release == 'true' }}
