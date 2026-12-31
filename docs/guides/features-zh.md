@@ -100,6 +100,7 @@
 - Doctor 检查本地配置、凭据和 API 连通性，不输出秘密。
 - 健康检查覆盖节点状态、CPU/内存阈值、存储 Warn/Fail 阈值及标签来宾的备份时效与最近时间；不可访问时为 unknown，严格模式将 warning/unknown 视为失败。
 - `status` 提供已观测数量、`complete` 和 `component_errors`。
+  单 profile 和多 profile 的存储表都显示已用容量与总容量（GiB）、使用率和存储状态。
   使用 `--all-profiles` 或 `--profiles` 时，按节点、来宾与备份、存储分表对比各个 profile。
   顶部汇总部分成功（`PARTIAL`）和失败（`FAILED`）的 profile，缺失值显示为 `-`。
   终端中使用率达到 80% 时显示黄色，达到 90% 时显示红色。

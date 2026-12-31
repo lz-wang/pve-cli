@@ -1,7 +1,15 @@
 # Recent changes
 
-v3.6.1 adds installation and update guidance. It retains the v3.6.0 CLI behavior.
 See the [full changelog](https://github.com/lz-wang/pve-cli/blob/main/CHANGELOG.md) for all releases.
+
+## v3.6.2
+
+`status` shows used and total storage space in GiB for one or more profiles.
+On v3.6.0 and v3.6.1, use `storage usage` for these values.
+
+## v3.6.1
+
+v3.6.1 adds installation and update guidance. It retains the v3.6.0 CLI behavior.
 
 ## v3.6.0
 

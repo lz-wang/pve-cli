@@ -10,7 +10,7 @@ import (
 func TestProfileStatusTable(t *testing.T) {
 	const now = 1800000000
 	const gib = 1 << 30
-	profile := func(name string, cpu float64, mem, limit, uptime uint64, guests GuestSummary, backups BackupSummary, local, lvm float64) ProfileStatus {
+	profile := func(name string, cpu float64, mem, limit, uptime uint64, guests GuestSummary, backups BackupSummary, local, lvm uint64) ProfileStatus {
 		node := "pve-" + name
 		return ProfileStatus{Profile: name, Report: StatusReport{
 			Complete: true,
@@ -18,17 +18,17 @@ func TestProfileStatusTable(t *testing.T) {
 			Guests:   guests,
 			Backups:  backups,
 			Storages: StorageSummary{Rows: []StorageRow{
-				{Node: node, Storage: "local", Active: true, Enabled: true, Total: 100, UsedFraction: local},
-				{Node: node, Storage: "local-lvm", Active: true, Enabled: true, Total: 100, UsedFraction: lvm},
+				{Node: node, Storage: "local", Active: true, Enabled: true, Used: local, Total: 96 * gib},
+				{Node: node, Storage: "local-lvm", Active: true, Enabled: true, Used: lvm, Total: 512 * gib},
 			}},
 		}}
 	}
 	rows := []ProfileStatus{
 		profile("3965u", .05, 24*gib/10, 155*gib/10, 192*86400+6*3600+59*60,
-			GuestSummary{Total: 2, Running: 2, LXC: 2}, BackupSummary{}, .18, .02),
+			GuestSummary{Total: 2, Running: 2, LXC: 2}, BackupSummary{}, 173*gib/10, 102*gib/10),
 		profile("8600k", .04, 142*gib/10, 154*gib/10, 54*86400+40*60,
 			GuestSummary{Total: 3, Running: 1, Stopped: 2, VM: 3},
-			BackupSummary{Count: 2, LatestCtime: now - 391*86400 - 3600 - 12*60}, .76, .59),
+			BackupSummary{Count: 2, LatestCtime: now - 391*86400 - 3600 - 12*60}, 73*gib, 3021*gib/10),
 	}
 	want := `NODES ─────────────────────────────────────────────────────────────
 PROFILE  NODE       STATUS   CPU   MEMORY (GiB)   USED       UPTIME
@@ -41,11 +41,11 @@ PROFILE  TOTAL  RUNNING  STOPPED  VM  LXC   COUNT  LATEST
 8600k        3        1        2   3    0       2  391d 1h 12m ago
 
 STORAGE ───────────────────────────────────────────────────────────
-PROFILE  NODE       STORAGE    USED  STATUS
-3965u    pve-3965u  local       18%  active
-                    local-lvm    2%  active
-8600k    pve-8600k  local       76%  active
-                    local-lvm   59%  active
+PROFILE  NODE       STORAGE     CAPACITY (GiB)   USED  STATUS
+3965u    pve-3965u  local          17.3 / 96.0    18%  active
+                    local-lvm     10.2 / 512.0     2%  active
+8600k    pve-8600k  local          73.0 / 96.0    76%  active
+                    local-lvm    302.1 / 512.0    59%  active
 `
 	got := renderStatus(rows, now, terminal{width: 80, color: false}, true)
 	if got != want {
@@ -81,7 +81,7 @@ func TestProfileStatusFailures(t *testing.T) {
 	for _, want := range []string{
 		"lab PARTIAL guest: vm denied", "lab PARTIAL storage: storage denied", "missing FAILED connection timeout",
 		"denied FAILED node inventory unavailable", "observed results only", "lab good online 0% - - -", "lab down offline - - - -",
-		"missing - unknown - - - -", "lab 1 1 - - 1 - -", "missing - - - - - - -", "lab - - - unknown",
+		"missing - unknown - - - -", "lab 1 1 - - 1 - -", "missing - - - - - - -", "lab - - - - unknown",
 	} {
 		if !strings.Contains(fields, want) {
 			t.Errorf("missing %q in:\n%s", want, got)
@@ -91,6 +91,30 @@ func TestProfileStatusFailures(t *testing.T) {
 	for _, marker := range []string{yellow + "PARTIAL", red + "FAILED", red + "offline"} {
 		if !strings.Contains(colored, marker) {
 			t.Errorf("missing color marker %q", marker)
+		}
+	}
+}
+
+func TestStatusStorageCapacity(t *testing.T) {
+	rows := []ProfileStatus{{Profile: "lab", Report: StatusReport{
+		Complete: true,
+		Storages: StorageSummary{Rows: []StorageRow{
+			{Node: "n1", Storage: "empty", Enabled: true, Active: true, Total: 128 << 30},
+			{Node: "n1", Storage: "cold", Enabled: true},
+			{Node: "n1", Storage: "large", Enabled: true, Active: true, Used: 1 << 20, Total: 4 << 40},
+		}},
+	}}}
+	for _, multi := range []bool{false, true} {
+		got := renderStatus(rows, 100, terminal{width: 80}, multi)
+		fields := strings.Join(strings.Fields(got), " ")
+		for _, want := range []string{"empty 0.0 / 128.0 0% active", "cold - - inactive", "large <0.1 / 4096.0 <1% active"} {
+			if !strings.Contains(fields, want) {
+				t.Errorf("missing %q in:\n%s", want, got)
+			}
+		}
+		narrow := renderStatus(rows, 100, terminal{width: 40}, multi)
+		if !strings.Contains(narrow, "large") || !strings.Contains(narrow, "<1%  active\n  CAPACITY (GiB)  <0.1 / 4096.0") {
+			t.Errorf("missing capacity below its storage row:\n%s", narrow)
 		}
 	}
 }
@@ -121,8 +145,8 @@ func TestProfileStatusWidthsAndThresholds(t *testing.T) {
 				{Name: "beta", Status: "online", CPU: .79, Mem: 8, MaxMem: 10},
 			}},
 			Storages: StorageSummary{Rows: []StorageRow{
-				{Node: "alpha", Storage: "pool", Enabled: true, Active: true, Total: 1},
-				{Node: "beta", Storage: "pool", Enabled: true, Active: true, Total: 100, UsedFraction: .9},
+				{Node: "alpha", Storage: "pool", Enabled: true, Active: true, Total: 1 << 30},
+				{Node: "beta", Storage: "pool", Enabled: true, Active: true, Used: 90 << 30, Total: 100 << 30, UsedFraction: .9},
 			}},
 			Backups: BackupSummary{Count: 1, LatestCtime: 101},
 		}},

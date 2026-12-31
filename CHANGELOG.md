@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## v3.6.2 - 2027-01-01
+
+- Show used and total storage space in GiB in `pve status` for one or more profiles. Keep the usage percentage and storage status visible.
+- On narrow screens, show capacity below each storage row. A dash indicates unknown capacity. JSON and YAML output remain unchanged.
+
 ## v3.6.1 - 2026-12-30
 
 - Document how to install and update the pve-cli skill, check CLI compatibility and review recent changes.

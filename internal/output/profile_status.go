@@ -35,7 +35,8 @@ func renderStatus(profiles []ProfileStatus, now uint64, term terminal, multi boo
 		{"VM", 2, true}, {"LXC", 2, true}, {"COUNT", 3, true}, {"LATEST", 2, false},
 	})
 	storage := newTable([]column{
-		{"PROFILE", 0, false}, {"NODE", 2, false}, {"STORAGE", 2, false}, {"USED", 2, true}, {"STATUS", 2, false},
+		{"PROFILE", 0, false}, {"NODE", 2, false}, {"STORAGE", 2, false},
+		{"CAPACITY (GiB)", 3, true}, {"USED", 3, true}, {"STATUS", 2, false},
 	})
 	issues := newTable([]column{{"", 2, false}, {"", 2, false}, {"", 2, false}})
 	var partial, failed int
@@ -86,7 +87,7 @@ func renderStatus(profiles []ProfileStatus, now uint64, term terminal, multi boo
 	}
 	nodes.fit(term.width, "UPTIME", "MEMORY (GiB)")
 	guests.fit(term.width, "LATEST", "COUNT")
-	storage.fit(term.width, "STATUS")
+	storage.fit(term.width, "CAPACITY (GiB)", "STATUS")
 	span := min(term.width, max(nodes.width(), guests.width(), storage.width()))
 	nodes.write(&out, "NODES", span, color)
 	out.WriteByte('\n')
@@ -143,15 +144,18 @@ func addStatusSummary(t *table, profile cell, r StatusReport, unavailable bool, 
 
 func addStatusStorage(t *table, profile cell, rows []StorageRow, unavailable bool) {
 	if len(rows) == 0 {
-		t.add(profile, plain("-"), plain("-"), plain("-"), missingStatus(unavailable))
+		t.add(profile, plain("-"), plain("-"), plain("-"), plain("-"), missingStatus(unavailable))
 	}
 	for i, row := range rows {
 		name, node := profile, plain(empty(row.Node))
 		if i > 0 && rows[i-1].Node == row.Node {
 			name, node = plain(""), plain("")
 		}
-		used := storageUsage(row)
-		t.add(name, node, plain(empty(row.Storage)), used, statusValue(storageStatusText(row)))
+		capacity := "-"
+		if row.Total > 0 {
+			capacity = gib(row.Used) + " / " + gib(row.Total)
+		}
+		t.add(name, node, plain(empty(row.Storage)), plain(capacity), storageUsage(row), statusValue(storageStatusText(row)))
 	}
 }
 

@@ -145,6 +145,7 @@ See [usage](../usage.md) for every command, flag, default and argument, and
   thresholds and tagged backup freshness with a structured latest timestamp.
   Inaccessible checks are unknown; strict mode fails on warning/unknown results.
 - `status` reports observed counts, `complete`, and `component_errors`.
+  For one or more profiles, the storage table shows used and total space in GiB, the usage percentage, and the storage status.
   With `--all-profiles` or `--profiles`, the tables compare nodes, guests, backups, and storage across profiles.
   The summary lists `PARTIAL` and `FAILED` profiles first. Dashes indicate unavailable values.
   Terminal colors highlight usage from 80% in yellow and from 90% in red.

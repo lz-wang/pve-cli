@@ -568,7 +568,11 @@ A single profile still uses its configured output format by default.
 `status` groups both single-profile and multi-profile results by resource.
 The first table shows nodes, CPU usage, memory in GiB, memory usage, and uptime.
 The second table shows guest and backup counts for each profile.
-The storage table omits repeated profile and node names within each group.
+For one or more profiles, the storage table shows used and total space in
+`CAPACITY (GiB)` as `used / total`. `USED` shows the percentage.
+If the capacity is unknown, both fields show `-`.
+On narrow screens, the capacity appears below the storage row.
+The table omits repeated profile and node names within each group.
 
 The summary above the tables lists incomplete profiles.
 `PARTIAL` means that some queries failed. Counts include only observed resources.

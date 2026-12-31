@@ -52,6 +52,8 @@ Use `status` to compare nodes, guests, backups, and storage. Check the summary f
 
 The tables for `status`, `check`, `guest ls`, `storage usage`, `task ls`, and `backup audit` combine results across profiles. Check notices above the rows. Read extra fields below each row or in a second guest table on narrow screens. The task list uses UTC and shows the full UPID. A successful task can have warnings. Backup audits show shared limitations once. Review each guest's exclusions separately.
 
+In the `status` storage table, read `CAPACITY (GiB)` as used space followed by total space. `USED` shows the percentage. On narrow screens, check below each storage row for capacity. If your CLI lacks this column, use `storage usage` with the same profile selection.
+
 For LXC lists and details, check `cpu_missing` and `mem_missing` before using numeric values. A true flag means the API omitted that metric. Read CPU as a fraction and memory in bytes. Treat storage `total=0` as unknown capacity. Tables show a dash for missing metrics. Set `NO_COLOR=1` for plain terminal output.
 
 Use `doctor` for connectivity, `status` for an overview, and `check` for health thresholds. Strict checks can fail on warnings or unknown results. Use `storage` for registered PVE pools. Use `node filesystem` for host mounts.

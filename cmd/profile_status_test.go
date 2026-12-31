@@ -19,7 +19,7 @@ func TestStatusProfileSelection(t *testing.T) {
 	backend := &commandBackend{
 		nodes:    []output.NodeRow{{Name: "n1", Status: "online", Mem: 1 << 30, MaxMem: 2 << 30, Uptime: 3660}},
 		vms:      map[string][]output.GuestRow{"n1": {{Kind: "vm", Status: "running"}}},
-		storages: map[string][]output.StorageRow{"n1": {{Node: "n1", Storage: "local", Enabled: true, Active: true, Total: 100, UsedFraction: .81}}},
+		storages: map[string][]output.StorageRow{"n1": {{Node: "n1", Storage: "local", Enabled: true, Active: true, Used: 81 << 30, Total: 100 << 30, UsedFraction: .81}}},
 	}
 	for _, flags := range [][]string{{"--all-profiles"}, {"--profiles", "pve8845,n150,n150", "-o", "table"}} {
 		args := append([]string{"pve", "--config", path, "status"}, flags...)
@@ -32,7 +32,8 @@ func TestStatusProfileSelection(t *testing.T) {
 		for _, want := range []string{
 			"n150 n1 online 0% 1.0 / 2.0 50% 1h 1m pve8845 n1 online",
 			"n150 1 1 0 1 0 0 - pve8845 1 1 0 1 0 0 -",
-			"n150 n1 local 81% active pve8845 n1 local 81% active",
+			"PROFILE NODE STORAGE CAPACITY (GiB) USED STATUS",
+			"n150 n1 local 81.0 / 100.0 81% active pve8845 n1 local 81.0 / 100.0 81% active",
 		} {
 			if !strings.Contains(fields, want) {
 				t.Errorf("missing %q in:\n%s", want, got)
@@ -46,6 +47,9 @@ func TestStatusProfileSelection(t *testing.T) {
 	single := runOfflineCommand(t, []string{"pve", "--config", path, "--profile", "n150", "status"}, backend)
 	if !strings.HasPrefix(single, "NODES ") || strings.Contains(single, "PROFILE") || !strings.Contains(single, "1.0 / 2.0") || !strings.Contains(single, "1h 1m") || !strings.Contains(single, "BACKUPS") {
 		t.Fatalf("unexpected single-profile output:\n%s", single)
+	}
+	if !strings.Contains(strings.Join(strings.Fields(single), " "), "NODE STORAGE CAPACITY (GiB) USED STATUS n1 local 81.0 / 100.0 81% active") {
+		t.Fatalf("missing single-profile storage capacity:\n%s", single)
 	}
 }
 
@@ -70,7 +74,7 @@ func TestStatusProfilesKeepPartialResults(t *testing.T) {
 			}
 			if format == "table" {
 				fields := strings.Join(strings.Fields(out.String()), " ")
-				for _, want := range []string{"! 1 partial, 1 failed", "n150 PARTIAL backup: list backups on host/local: denied", "pve8845 FAILED connection timeout", "n150 0 0 0 0 0 - -", "pve8845 - - - - - - -", "n150 host local - active"} {
+				for _, want := range []string{"! 1 partial, 1 failed", "n150 PARTIAL backup: list backups on host/local: denied", "pve8845 FAILED connection timeout", "n150 0 0 0 0 0 - -", "pve8845 - - - - - - -", "n150 host local - - active"} {
 					if !strings.Contains(fields, want) {
 						t.Errorf("missing %q in:\n%s", want, out.String())
 					}
