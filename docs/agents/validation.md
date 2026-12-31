@@ -49,7 +49,7 @@ python3 scripts/check-skill.py v3.6.1
 - 用 `make version` 查看默认版本。用 `make build-os GOOS=linux GOARCH=amd64 VERSION=v3.4.0` 生成指定版本的二进制文件及 SHA-256。可用 `COMMIT`、`DATE` 指定构建信息。
 - 用相同参数运行 `make package-os`，将二进制文件和 LICENSE 打成 WebDAV 归档。Windows 需要 zip，其他系统使用 tar。进入 `dist/` 后核对校验文件。
 - `make dist` 构建 Linux、macOS 和 Windows 的 amd64、arm64 二进制文件及校验文件。以上命令只生成本地产物。
-- [Build](../../.github/workflows/build.yml) 保留推送和手动触发。分支推送与标签重复时跳过。发布使用指定的 v3 标签，核对 CHANGELOG、提交和六份二进制校验文件。GitHub Release 成功后更新 Homebrew。手动构建缺少新打包目标的历史标签时，使用工作流提交中的打包规则。
+- [Build](../../.github/workflows/build.yml) 保留推送和手动触发。分支推送与标签重复时跳过。发布使用指定的 v3 标签，核对 CHANGELOG、提交和六份二进制校验文件。按提交时间注入构建日期。发布前后核对六个二进制文件、校验文件及 LICENSE。同名文件的摘要不一致时停止，缺失时仅补传。只有最新正式版才更新 Homebrew，更新前重新下载并核对四个平台文件，拒绝版本回退。预发布和历史版本跳过更新。手动构建缺少新打包目标的历史标签时，使用工作流提交中的打包规则。
 - 仅主仓 main 推送通过独立任务用 OIDC 上传 Codecov 的 backend 报告。测试或报告生成失败会阻断构建。上传失败不阻断构建。只有上传成功后，构建通知才附 Codecov 链接。
 - [Pushover](../../.github/workflows/notify.yml) 汇总本轮耗时和必要阶段结果。普通构建只汇总测试与构建。发布还汇总 GitHub Release 和 Homebrew。缺少 `PUSHOVER_TOKEN` 或 `PUSHOVER_USER` 时跳过通知。
 

@@ -17,13 +17,33 @@ if ! command -v curl >/dev/null 2>&1; then
   exit 1
 fi
 
+if ! [[ "$tag" =~ ^v3[.][0-9]+[.][0-9]+$ ]]; then
+  echo "Expected a stable v3 release" >&2
+  exit 1
+fi
+
+if [[ -f "$formula_path" ]]; then
+  current=$(awk -F'"' '/^  version "/ {print $2}' "$formula_path")
+  if ! [[ "$current" =~ ^[0-9]+[.][0-9]+[.][0-9]+$ ]] ||
+    ! awk -v old="$current" -v new="${tag#v}" 'BEGIN {
+        split(old, a, "[.]"); split(new, b, "[.]")
+        for (i = 1; i <= 3; i++) if (a[i]+0 != b[i]+0) exit (a[i]+0 > b[i]+0)
+    }'; then
+    echo "Cannot verify a non-decreasing Formula version" >&2
+    exit 1
+  fi
+fi
+
 fetch_sha256() {
   local artifact="$1"
-  local sha_url="${release_base_url}/${artifact}.sha256"
-  local sha_line
-
-  sha_line="$(curl -fsSL "$sha_url")"
-  awk '{ print $1 }' <<<"$sha_line"
+  local declared actual
+  declared=$(curl -fsSL "${release_base_url}/${artifact}.sha256") || return 1
+  actual=$(curl -fsSL "${release_base_url}/${artifact}" | shasum -a 256 | awk '{print $1}') || return 1
+  if [[ "$declared" != "$actual  $artifact" ]]; then
+    echo "Release checksum mismatch for $artifact" >&2
+    return 1
+  fi
+  echo "$actual"
 }
 
 darwin_amd64_sha="$(fetch_sha256 "pve-${tag}-darwin-amd64")"
