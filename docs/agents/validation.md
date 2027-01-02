@@ -1,6 +1,6 @@
 # 开发与验收
 
-修改命令输出或发布前对照 [v3 兼容契约](../guides/compatibility.md)。通用检查和安全边界见[协作约定](../../AGENTS.md#验证与交付)。
+修改命令输出或发布前对照 [v3 兼容契约](../guides/compatibility.md)。通用要求见[安全与兼容](../../AGENTS.md#安全与兼容)和[验证与交付](../../AGENTS.md#验证与交付)。
 
 ## 修改位置
 
@@ -24,10 +24,11 @@
 
 测试复用 `Backend`、`Guest` 和 `Task`。使用模拟后端或本地 HTTP 服务。
 
-1. 运行 `make help` 查看命令。首次开发可用 `make setup` 下载 Go 依赖。
-2. 运行 `make ci`。它依次执行 `ci-install`、`check`、`test` 和 `build`，生成 `bin/pve`。
-3. 运行 `make test-race docs-check coverage`，检查竞态、文档及 `coverage.out`。
-4. 安装 Bash、Zsh 和 Fish 后运行 `make completions-check`。
+用 `make help` 查目标。首次开发可用 `make setup` 下载 Go 依赖。完整验收按以下顺序执行。
+
+1. 运行 `make ci`。它依次执行 `ci-install`、`check`、`test` 和 `build`，生成 `bin/pve`。
+2. 运行 `make test-race docs-check coverage`，检查竞态、文档及 `coverage.out`。
+3. 安装 Bash、Zsh 和 Fish 后运行 `make completions-check`。
 
 `make go-check` 检查 gofmt、模块一致性、模块校验和及 go vet。只有 `make fmt` 和包含该目标的 `all`、`validate` 会修复格式。
 `make go-test` 与 `make go-build` 分别沿用 `make test` 和 `make build` 的参数。

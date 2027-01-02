@@ -1,20 +1,16 @@
 # pve-cli 协作约定
 
 `pve` 通过 `go-proxmox` 管理个人 HomeLab 的 Proxmox VE 虚拟机和 LXC 容器。
-修改命令输出或准备发布前，先读 [v3 兼容契约](docs/guides/compatibility.md) 和[开发与验收](docs/agents/validation.md)。
+改命令输出或准备发布前，先读 [v3 兼容契约](docs/guides/compatibility.md)。改输出时核对[修改位置](docs/agents/validation.md#修改位置)、[本地检查](docs/agents/validation.md#本地检查)和[文档要求](docs/agents/validation.md#编写和发布文档)。发布前读完整的[开发与验收](docs/agents/validation.md)。
 命令和参数见[用法](docs/usage.md)，脚本字段见[输出契约](docs/output-schema.md)。
 
 ## 代码探索
 
-- 优先用 CodeGraph 理解代码结构、定位符号和追踪调用关系。`rg` 和直接阅读源码仅用于补充或核实。
-- 缺少索引时可直接建索引。索引过期或结果不完整时可强制同步。
-- 若 CodeGraph 的 MCP 工具和 CLI 均不可用，先询问用户是否安装并使用，获同意后再安装。
-- MCP 用 `codegraph_explore` 或 `codegraph_node`。CLI 用 `codegraph explore "<问题或符号>"` 或 `codegraph node <符号或文件>`。
+- 优先用 CodeGraph 定位代码和调用关系，`rg` 与源码阅读仅作补充核实。可建缺失索引，过期或不完整时可强制同步。MCP 和 CLI 均不可用时，先询问用户是否安装并使用，获同意后再安装。
 
 ## 实现边界
 
-- 项目只提供 CLI。不要增加 Web UI、服务模式、HTTP API 或多用户控制面。
-- 不扩展为 RBAC、审计、计费或策略平台。不要透传完整 Proxmox REST API。
+- 仅提供 CLI。禁止增加 Web UI、服务模式、HTTP API、多用户控制面、RBAC、审计、计费或策略平台，也不得透传完整 Proxmox REST API。
 - 优先沿用 `cmd → internal/pve → go-proxmox`。
 - 复用 SDK 配置的 HTTP 客户端和能力接口。不要另建认证或客户端栈。写操作禁止自动重试。
 - `guest` 提供只读聚合及受限的批量生命周期操作。批量选择必须完整。并发数为 1–8，目标上限默认 20 个。
@@ -40,10 +36,10 @@
 
 - 新行为按影响范围补充命令、服务、HTTP 或输出测试。常规测试不得依赖真实凭据或在线 PVE 集群。
 - 检查用 `make check`，测试用 `make test` 和 `make test-race`，构建用 `make build`。仅需格式化时用 `make fmt`。
-- 仅修改文档时执行 `git diff --check`。任务另有验证要求时一并执行。
+- 仅修改文档时执行 `git diff --check`。
 - 修改生成源后执行 `make docs`，核对输出，再执行 `make docs-check`。
 - 命令、选项、输出契约、安全行为或支持的流程变化时，同次更新[英文功能清单](docs/guides/features.md)和[中文功能清单](docs/guides/features-zh.md)。
-- 项目特性新增、修改或移除时，必须在同一变更中同步更新 [pve-cli 使用技能](skills/pve-cli/SKILL.md)，按影响范围修改入口或参考页。覆盖命令、参数、默认值、输出、权限、执行通道和操作流程的变化。
-- Skill 按渐进式披露组织。入口保留任务路由、执行前约束和结果要求，详细步骤放入 `skills/pve-cli/references/`。Skill 入口必须明确要求对 PVE 环境执行不可逆操作前先请求并获得用户允许。普通配置切换、本地文件写入和可逆的日常操作无需额外授权。保留 CLI 原有确认机制及 `--yes` 使用约束。更新后对照当前 CLI 核对示例、链接和授权边界。
+- 增删改特性时，同步更新 [pve-cli Skill](skills/pve-cli/SKILL.md) 入口或参考页，覆盖受影响的命令、参数、默认值、输出、权限、执行通道和流程。
+- Skill 入口保留任务路由、执行前约束和结果要求，细节放入 `skills/pve-cli/references/`。入口须明确要求在不可逆 PVE 操作前征得用户同意。普通配置切换、本地文件写入和可逆的日常操作无需额外授权。保留 CLI 原有确认机制及 `--yes` 使用约束。更新后对照当前 CLI 核对示例、链接和授权边界。
 - 创建或推送发布标签前，先更新 [CHANGELOG.md](CHANGELOG.md) 的对应版本条目。
 - GitHub Release 说明以该版本的更新日志为准。
