@@ -1,14 +1,14 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
 	"time"
-
-	"context"
 
 	"github.com/urfave/cli/v3"
 
@@ -31,26 +31,43 @@ func newConfigCommand(deps Dependencies) *cli.Command {
 	}
 }
 
+// A missing file can start guided setup only in table mode. Setup handles
+// its own output and returns no configuration to display.
+func loadConfigForDisplay(c *cli.Command, deps Dependencies) (*config.Config, string, error) {
+	format, err := resolveOutputFormat(c, config.Profile{})
+	if err != nil {
+		return nil, "", err
+	}
+	cfg, err := config.Load(c.String("config"))
+	if errors.Is(err, os.ErrNotExist) && format == output.FormatTable {
+		return nil, "", guideConfigInit(c, deps)
+	}
+	if err != nil {
+		return nil, "", fmt.Errorf("config error: %w", err)
+	}
+	return cfg, format, nil
+}
+
 func newConfigListCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:  "ls",
 		Usage: "List profile names and endpoints",
+		Flags: commonOutputFlags(),
 		Action: func(_ context.Context, c *cli.Command) error {
 			if err := requireNoExtraArgs(c, 0); err != nil {
 				return err
 			}
-			cfg, err := config.Load(c.String("config"))
-			if errors.Is(err, os.ErrNotExist) {
-				return guideConfigInit(c, deps)
+			cfg, format, err := loadConfigForDisplay(c, deps)
+			if err != nil || cfg == nil {
+				return err
 			}
-			if err != nil {
-				return fmt.Errorf("config error: %w", err)
-			}
-			rows := make([]output.ConfigProfileRow, 0, len(cfg.Profiles))
+			rows := make([]output.ConfigProfileSummary, 0, len(cfg.Profiles))
 			for _, name := range configProfileNames(cfg) {
-				rows = append(rows, output.ConfigProfileRow{Name: name, Endpoint: cfg.Profiles[name].Endpoint})
+				rows = append(rows, output.ConfigProfileSummary{Name: name, Endpoint: cfg.Profiles[name].Endpoint})
 			}
-			return output.WriteConfigProfileList(c.Root().Writer, rows)
+			return output.Write(c.Root().Writer, format, rows, func(w io.Writer) error {
+				return output.WriteConfigProfileList(w, rows)
+			})
 		},
 	}
 }
@@ -58,9 +75,9 @@ func newConfigListCommand(deps Dependencies) *cli.Command {
 func newConfigShowCommand(deps Dependencies) *cli.Command {
 	return &cli.Command{
 		Name:      "show",
-		Usage:     "Show the current or named profile, or all profiles, as tables",
+		Usage:     "Show the current or named profile, or all profiles",
 		ArgsUsage: "[NAME]",
-		Flags:     []cli.Flag{&cli.BoolFlag{Name: "all", Usage: "show all profiles"}},
+		Flags:     append(commonOutputFlags(), &cli.BoolFlag{Name: "all", Usage: "show all profiles"}),
 		Action: func(_ context.Context, c *cli.Command) error {
 			if c.NArg() > 1 {
 				return errors.New("config show accepts at most one profile name")
@@ -75,12 +92,9 @@ func newConfigShowCommand(deps Dependencies) *cli.Command {
 			if c.Bool("all") && name != "" {
 				return errors.New("--all cannot be combined with a profile name or --profile")
 			}
-			cfg, err := config.Load(c.String("config"))
-			if errors.Is(err, os.ErrNotExist) {
-				return guideConfigInit(c, deps)
-			}
-			if err != nil {
-				return fmt.Errorf("config error: %w", err)
+			cfg, format, err := loadConfigForDisplay(c, deps)
+			if err != nil || cfg == nil {
+				return err
 			}
 			names := configProfileNames(cfg)
 			if !c.Bool("all") {
@@ -111,16 +125,22 @@ func newConfigShowCommand(deps Dependencies) *cli.Command {
 					row.SSHHost = profile.SSH.Host
 					row.SSHNode = profile.SSH.Node
 					row.SSHPort = profile.SSH.Port
+					if row.SSHPort == 0 {
+						row.SSHPort = 22
+					}
 					row.SSHKnownHosts = profile.SSH.KnownHosts
 					row.SSHUser = profile.SSH.User
 					row.SSHIdentityFile = profile.SSH.IdentityFile
 				}
 				rows = append(rows, row)
 			}
-			if err := output.WriteConfigProfiles(c.Root().Writer, rows); err != nil {
-				return err
-			}
-			return output.WriteConfigPath(c.Root().Writer, path)
+			report := output.ConfigReport{Path: path, Profiles: rows}
+			return output.Write(c.Root().Writer, format, report, func(w io.Writer) error {
+				if err := output.WriteConfigProfiles(w, rows); err != nil {
+					return err
+				}
+				return output.WriteConfigPath(w, path)
+			})
 		},
 	}
 }

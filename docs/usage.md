@@ -10,6 +10,8 @@ Use an API token with permissions for each selected operation.
 pve config add
 pve config ls
 pve config show --all
+pve config ls -o json
+pve config show home -o json
 pve config use home
 ```
 
@@ -41,10 +43,16 @@ profiles:
 
 A file-based profile uses `token_secret_file: /private/path/token` instead of
 the environment reference. Exactly one source is allowed. Unknown YAML fields
-are rejected. `config show` displays references without reading secret values,
-and ends with the absolute config path. Config writes use 0600 permissions on
-Unix. `config set` does not switch an existing current profile. Missing config
-files offer interactive setup; interrupted prompts preserve existing files.
+are rejected. `config show` displays credential references and the absolute
+config path without reading secret values. Config writes use 0600 permissions on
+Unix. `config set` does not switch an existing current profile.
+
+`config ls` and `config show` default to tables regardless of `default_output`.
+If the file is missing, table mode can offer interactive setup.
+With redirected stdin, it prints setup instructions on stderr and exits 0 without a result.
+Interrupted prompts preserve existing files. With `-o json` or `-o yaml`,
+a missing file causes exit 2 without a prompt or a result. See the
+[output schema](output-schema.md) for the list and report fields.
 
 ### Optional host SSH transport
 
@@ -469,6 +477,8 @@ a complete selection, 1–8 workers and at most 20 targets by default. Increase
 confirmation or `--yes`, including one target. Results are ordered by VMID;
 one failure does not prevent other guests from completing. Context cancellation
 prevents pending operations from being submitted.
+Bulk tables start with the selected guest count for previews or counts by
+status for operations. JSON and YAML retain the per-guest arrays.
 
 Operation statuses are `submitted`, `succeeded`, `failed`, `unknown`, and
 `cancel_requested`. UPIDs survive failed waits. `--wait-timeout` defaults to
@@ -2676,9 +2686,13 @@ List profile names and endpoints
 pve config ls
 ```
 
+| Flag | Description and default |
+|---|---|
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
+
 ### `pve config show`
 
-Show the current or named profile, or all profiles, as tables
+Show the current or named profile, or all profiles
 
 ```text
 pve config show [NAME]
@@ -2686,6 +2700,7 @@ pve config show [NAME]
 
 | Flag | Description and default |
 |---|---|
+| `--output`, `-o` | --output string, -o string output format: table,json,yaml |
 | `--all` | --all show all profiles |
 
 ### `pve config add`

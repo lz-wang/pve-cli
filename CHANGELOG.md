@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add JSON and YAML output to `config ls` and `config show`. Keep tables as the default.
+- Show selection and outcome counts before bulk guest tables.
+- Return `[]` for empty top-level JSON lists. Preserve the original spelling of invalid output formats in diagnostics.
+
 ## v3.6.2 - 2027-01-01
 
 - Show used and total storage space in GiB in `pve status` for one or more profiles. Keep the usage percentage and storage status visible.

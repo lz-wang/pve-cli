@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -9,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/lz-wang/pve-cli/v3/internal/config"
+	"github.com/lz-wang/pve-cli/v3/internal/output"
+	"gopkg.in/yaml.v3"
 )
 
 func TestConfigShowSelectsProfiles(t *testing.T) {
@@ -175,4 +178,67 @@ func parseConfigShowTables(t *testing.T, text string) []map[string]string {
 		tables[len(tables)-1][field] = value
 	}
 	return tables
+}
+
+func TestConfigStructuredOutput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "配置.yaml")
+	t.Setenv("PVE_TEST_TOKEN", "never-print-this-value")
+	cfg := &config.Config{CurrentProfile: "家", Profiles: map[string]config.Profile{
+		"家": {Endpoint: "https://lab.example", TokenSecretEnv: "PVE_TEST_TOKEN", DefaultOutput: "table"},
+		"a": {Endpoint: "https://a.example", TokenSecretFile: "missing-token"},
+	}}
+	if err := config.Save(path, cfg); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	run := func(args ...string) {
+		t.Helper()
+		stdout.Reset()
+		stderr.Reset()
+		if err := RunWithDependencies(append([]string{"pve", "--config", path, "config"}, args...), "test", Dependencies{Stdout: &stdout, Stderr: &stderr}); err != nil {
+			t.Fatal(err)
+		}
+		if stderr.Len() != 0 || strings.Contains(stdout.String(), "never-print-this-value") {
+			t.Fatal("unexpected diagnostics or credential disclosure")
+		}
+	}
+	run("ls", "-o", "json")
+	var rows []map[string]string
+	if err := json.Unmarshal(stdout.Bytes(), &rows); err != nil || len(rows) != 2 || len(rows[0]) != 2 || len(rows[1]) != 2 || rows[0]["name"] != "a" || rows[1]["name"] != "家" || rows[1]["endpoint"] != "https://lab.example" {
+		t.Fatalf("list: %v, %#v", err, rows)
+	}
+	for _, format := range []string{"json", "yaml"} {
+		run("show", "家", "--output", format)
+		var report output.ConfigReport
+		decode := json.Unmarshal
+		if format == "yaml" {
+			decode = yaml.Unmarshal
+		}
+		if err := decode(stdout.Bytes(), &report); err != nil || report.Path != path || len(report.Profiles) != 1 || !report.Profiles[0].Current || report.Profiles[0].TokenSecretEnv != "PVE_TEST_TOKEN" {
+			t.Fatalf("show: %v, %#v", err, report)
+		}
+	}
+	if err := config.Save(path, config.Empty()); err != nil {
+		t.Fatal(err)
+	}
+	run("ls", "-o", "json")
+	if strings.TrimSpace(stdout.String()) != "[]" {
+		t.Fatalf("empty list: %q", stdout.String())
+	}
+	run("show", "--all", "-o", "json")
+	var report output.ConfigReport
+	if err := json.Unmarshal(stdout.Bytes(), &report); err != nil || report.Profiles == nil || len(report.Profiles) != 0 {
+		t.Fatalf("empty report: %v, %#v", err, report)
+	}
+}
+
+func TestStructuredConfigDoesNotStartSetup(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing.yaml")
+	for _, action := range []string{"ls", "show"} {
+		var stdout, stderr bytes.Buffer
+		err := RunWithDependencies([]string{"pve", "--config", path, "config", action, "-o", "json"}, "test", Dependencies{Stdin: strings.NewReader("yes\n"), Stdout: &stdout, Stderr: &stderr})
+		if ExitCode(err) != 2 || stdout.Len() != 0 || stderr.Len() != 0 {
+			t.Fatalf("%s: %v, %q, %q", action, err, stdout.String(), stderr.String())
+		}
+	}
 }

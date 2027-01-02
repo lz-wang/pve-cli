@@ -1,8 +1,23 @@
 # v3 JSON and YAML output schema
 
-Use the per-command `-o json` or `-o yaml` option. Results go to stdout;
-task IDs, wait progress and diagnostic text go to stderr. Config inspection
-uses human-readable tables without credential values.
+Use the per-command `-o json` or `-o yaml` option. Results go to stdout.
+Task IDs, wait progress and diagnostics go to stderr. Each JSON result is one
+value. Empty top-level lists return `[]`.
+
+CLI messages are always English, regardless of the system locale. This rule
+covers help, headings, prompts, progress, warnings and errors. The CLI also
+uses English for its own field names, status values and structured messages.
+
+The CLI preserves user input and external data without translation.
+Examples include profile names, paths, PVE configuration keys and remote command output.
+Format escaping, terminal control filtering, output limits and credential protection still apply.
+The CLI does not print raw API error bodies.
+
+`config ls` returns an array of `ConfigProfileSummary` entries in name order.
+`config show` returns a `ConfigReport` with an absolute file path and a
+`profiles` array, even for one profile. An empty selection with `--all` gives
+`profiles: []`. The timeout is a duration string such as `30s`.
+For SSH profiles, `ssh_port` defaults to 22. Credential references never include secret values.
 
 Operations carry `resource`, optional `vmid/node/task`, `status`, and optional
 `error`. Clone, backup and restore include the same operation semantics plus
@@ -71,6 +86,40 @@ that a write succeeded. Values include preview, unchanged, succeeded, failed
 and unknown. An unknown outcome requires a new state check.
 
 <!-- GENERATED_REFERENCE -->
+
+## ConfigProfileSummary
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `name` | `string` | no |
+| `endpoint` | `string` | no |
+
+## ConfigReport
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `path` | `string` | no |
+| `profiles` | `[]output.ConfigProfileRow` | no |
+
+## ConfigProfileRow
+
+| Field | Go / wire value type | May be omitted |
+|---|---|---|
+| `name` | `string` | no |
+| `current` | `bool` | no |
+| `endpoint` | `string` | no |
+| `token_id` | `string` | no |
+| `token_secret_file` | `string` | yes |
+| `token_secret_env` | `string` | yes |
+| `insecure_skip_verify` | `bool` | no |
+| `timeout` | `string` | no |
+| `default_output` | `string` | no |
+| `ssh_host` | `string` | yes |
+| `ssh_node` | `string` | yes |
+| `ssh_port` | `int` | yes |
+| `ssh_known_hosts` | `string` | yes |
+| `ssh_user` | `string` | yes |
+| `ssh_identity_file` | `string` | yes |
 
 ## MapRange
 

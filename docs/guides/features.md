@@ -50,7 +50,10 @@ See [usage](../usage.md) for every command, flag, default and argument, and
 
 - `pve` executable; `github.com/lz-wang/pve-cli/v3` Go module; urfave/cli/v3.
 - Dashboard, Guests, Infrastructure and Local help groups.
+- CLI messages use English in all locales. User input and external data retain their original language.
+- `config ls` and `config show` default to tables. Both support explicit JSON and YAML output without interactive setup.
 - Per-command table/JSON/YAML results on stdout; progress and UPIDs on stderr.
+- Bulk tables show the selection count or outcome counts before individual guests. Empty top-level JSON lists return `[]`.
 - Tables adapt to terminal width. Long UPIDs, volume IDs, and paths stay intact.
   Set `NO_COLOR=1` to disable color. Pipes and files use plain text.
 - Multi-profile tables combine rows by resource. Checks list problems first.

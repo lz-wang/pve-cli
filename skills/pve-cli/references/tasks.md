@@ -5,7 +5,7 @@ Keep the full UPID and the original profile. Use the actual task ID for `$UPID`.
 ```sh
 pve --profile lab task ls --node node-a --status running -o json
 pve --profile lab task get "$UPID" -o json
-pve --profile lab task log "$UPID" --tail 100
+pve --profile lab task log "$UPID" --tail 100 -o json
 pve --profile lab task wait "$UPID" --wait-timeout 10m -o json
 pve --profile lab operation inspect "$UPID" --node node-a --type lxc --vmid 201 -o json
 ```

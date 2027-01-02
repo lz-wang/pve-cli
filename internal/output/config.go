@@ -6,28 +6,37 @@ import (
 	"strings"
 )
 
-// ConfigProfileRow contains display values for a local configuration profile.
-// TokenSecret must contain a summary, never the complete stored secret.
+type ConfigProfileSummary struct {
+	Name     string `json:"name" yaml:"name"`
+	Endpoint string `json:"endpoint" yaml:"endpoint"`
+}
+
+type ConfigReport struct {
+	Path     string             `json:"path" yaml:"path"`
+	Profiles []ConfigProfileRow `json:"profiles" yaml:"profiles"`
+}
+
+// ConfigProfileRow exposes credential references only.
 type ConfigProfileRow struct {
-	Name               string
-	Current            bool
-	Endpoint           string
-	TokenID            string
-	TokenSecretFile    string
-	TokenSecretEnv     string
-	InsecureSkipVerify bool
-	Timeout            string
-	DefaultOutput      string
-	SSHHost            string
-	SSHNode            string
-	SSHPort            int
-	SSHKnownHosts      string
-	SSHUser            string
-	SSHIdentityFile    string
+	Name               string `json:"name" yaml:"name"`
+	Current            bool   `json:"current" yaml:"current"`
+	Endpoint           string `json:"endpoint" yaml:"endpoint"`
+	TokenID            string `json:"token_id" yaml:"token_id"`
+	TokenSecretFile    string `json:"token_secret_file,omitempty" yaml:"token_secret_file,omitempty"`
+	TokenSecretEnv     string `json:"token_secret_env,omitempty" yaml:"token_secret_env,omitempty"`
+	InsecureSkipVerify bool   `json:"insecure_skip_verify" yaml:"insecure_skip_verify"`
+	Timeout            string `json:"timeout" yaml:"timeout"`
+	DefaultOutput      string `json:"default_output" yaml:"default_output"`
+	SSHHost            string `json:"ssh_host,omitempty" yaml:"ssh_host,omitempty"`
+	SSHNode            string `json:"ssh_node,omitempty" yaml:"ssh_node,omitempty"`
+	SSHPort            int    `json:"ssh_port,omitempty" yaml:"ssh_port,omitempty"`
+	SSHKnownHosts      string `json:"ssh_known_hosts,omitempty" yaml:"ssh_known_hosts,omitempty"`
+	SSHUser            string `json:"ssh_user,omitempty" yaml:"ssh_user,omitempty"`
+	SSHIdentityFile    string `json:"ssh_identity_file,omitempty" yaml:"ssh_identity_file,omitempty"`
 }
 
 // WriteConfigProfileList renders only profile names and endpoints.
-func WriteConfigProfileList(w io.Writer, rows []ConfigProfileRow) error {
+func WriteConfigProfileList(w io.Writer, rows []ConfigProfileSummary) error {
 	t := grid("PROFILE", "ENDPOINT")
 	for _, r := range rows {
 		t.row(configCell(r.Name), configCell(r.Endpoint))
@@ -60,9 +69,6 @@ func WriteConfigProfiles(w io.Writer, rows []ConfigProfileRow) error {
 			{"Default output", row.DefaultOutput},
 		}
 		if row.SSHHost != "" {
-			if row.SSHPort == 0 {
-				row.SSHPort = 22
-			}
 			fields = append(fields,
 				[2]string{"SSH host", row.SSHHost},
 				[2]string{"SSH node", row.SSHNode},

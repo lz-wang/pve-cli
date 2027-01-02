@@ -2,6 +2,12 @@
 
 See the [full changelog](https://github.com/lz-wang/pve-cli/blob/main/CHANGELOG.md) for all releases.
 
+## Unreleased
+
+`config ls` and `config show` accept `-o json` and `-o yaml`. Tables remain the default.
+Bulk tables include counts. Structured bulk results remain per-guest arrays.
+Empty top-level JSON lists return `[]`. Older builds can return `null`.
+
 ## v3.6.2
 
 `status` shows used and total storage space in GiB for one or more profiles.

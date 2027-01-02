@@ -57,4 +57,6 @@ Read only the pages that apply.
 
 Submit each change once. Never retry a write automatically. If the connection fails, check the original UPID and current state before deciding what remains.
 
-Use `-o json` or `-o yaml` where supported. Keep stdout separate from progress and diagnostics on stderr. Omit secrets and raw API error bodies. Report the target, action, result, warnings, UPID, and verification evidence. Distinguish a preview, task completion, effective configuration, and application readiness.
+Use `-o json` or `-o yaml` where supported. Parse stdout. Keep progress and diagnostics on stderr separate. Check the exit code, result status and completeness. Never parse terminal tables.
+
+CLI messages use English. Preserve user input and external data in the original language. Omit secrets and raw API error bodies. Report the target, action, result, warnings, UPID, and verification evidence. Distinguish a preview, task completion, effective configuration, and application readiness.

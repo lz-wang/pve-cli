@@ -154,3 +154,22 @@ func TestTaskTimesAndLongIdentifiers(t *testing.T) {
 		t.Fatal(out.String())
 	}
 }
+
+func TestEmptyTaskListJSON(t *testing.T) {
+	var out strings.Builder
+	if err := WriteTaskRows(&out, "json", nil); err != nil || strings.TrimSpace(out.String()) != "[]" {
+		t.Fatalf("empty tasks: %v, %q", err, out.String())
+	}
+}
+
+func TestBulkTableSummary(t *testing.T) {
+	var out strings.Builder
+	if err := WriteBulkPlan(&out, "table", []GuestRow{{VMID: 101}}); err != nil || !strings.HasPrefix(out.String(), "Selected guests: 1\n") {
+		t.Fatalf("plan: %v, %q", err, out.String())
+	}
+	out.Reset()
+	results := []BulkGuestResult{{VMID: 101, Status: "submitted"}, {VMID: 102, Status: "failed"}, {VMID: 103, Status: "unknown", Task: "UPID:节点"}}
+	if err := WriteBulkResults(&out, "table", results); err != nil || !strings.HasPrefix(out.String(), "Guests: 3  Submitted: 1  Succeeded: 0  Failed: 1  Unknown: 1\n") || !strings.Contains(out.String(), "UPID:节点") {
+		t.Fatalf("results: %v, %q", err, out.String())
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 	"time"
 
@@ -384,7 +385,13 @@ func NormalizeFormat(format string) string {
 	if format == "" {
 		return FormatTable
 	}
-	return strings.ToLower(format)
+	switch lower := strings.ToLower(format); lower {
+	case FormatTable, FormatJSON, FormatYAML:
+		return lower
+	default:
+		// Keep invalid input intact for diagnostics.
+		return format
+	}
 }
 
 func Write(w io.Writer, format string, value any, writeTable func(io.Writer) error) error {
@@ -395,6 +402,10 @@ func Write(w io.Writer, format string, value any, writeTable func(io.Writer) err
 
 	switch format {
 	case FormatJSON:
+		// Empty result lists are arrays. Leave nested fields and native PVE values intact.
+		if v := reflect.ValueOf(value); v.Kind() == reflect.Slice && v.IsNil() {
+			value = reflect.MakeSlice(v.Type(), 0, 0).Interface()
+		}
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
 		return enc.Encode(value)
@@ -797,6 +808,9 @@ func WriteBulkPlan(w io.Writer, format string, rows []GuestRow) error {
 		for _, r := range rows {
 			t.row(r.Kind, r.VMID, r.Node, r.Name, r.Status)
 		}
+		if _, err := fmt.Fprintf(w, "Selected guests: %d\n", len(rows)); err != nil {
+			return err
+		}
 		return t.print(w, "guests", "NAME")
 	})
 }
@@ -804,10 +818,16 @@ func WriteBulkPlan(w io.Writer, format string, rows []GuestRow) error {
 func WriteBulkResults(w io.Writer, format string, results []BulkGuestResult) error {
 	return Write(w, format, results, func(w io.Writer) error {
 		t := grid("KIND", "VMID", "NODE", "NAME", "ACTION", "STATUS")
+		counts := make(map[string]int)
 		for _, r := range results {
+			counts[r.Status]++
 			t.row(r.Kind, r.VMID, r.Node, r.Name, r.Action, r.Status)
 			t.note(r.Task)
 			t.note(r.Error)
+		}
+		if _, err := fmt.Fprintf(w, "Guests: %d  Submitted: %d  Succeeded: %d  Failed: %d  Unknown: %d\n",
+			len(results), counts["submitted"], counts["succeeded"], counts["failed"], counts["unknown"]); err != nil {
+			return err
 		}
 		return t.print(w, "results", "NAME")
 	})

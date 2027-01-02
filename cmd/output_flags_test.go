@@ -14,6 +14,8 @@ import (
 // contract violation this test guards against. Keep the list in sync when a
 // command gains or loses structured output.
 var structuredOutputCommands = map[string]bool{
+	"config ls":             true,
+	"config show":           true,
 	"lxc idmap":             true,
 	"lxc mountpoint ls":     true,
 	"lxc mountpoint get":    true,
