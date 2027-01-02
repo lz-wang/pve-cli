@@ -1,38 +1,52 @@
-# pve
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-A small Proxmox VE CLI for a personal HomeLab, with a single binary and
-resource-oriented VM/QEMU and LXC commands. The v3 Go module is
-`github.com/lz-wang/pve-cli/v3`; API access uses
-[go-proxmox](https://github.com/luthermonson/go-proxmox).
+<p align="center">
+  <img src="docs/icon.svg" width="88" height="88" alt="pve">
+</p>
 
-## Install and configure
+<h1 align="center">pve</h1>
 
-```bash
+<p align="center">Inspect Proxmox VE nodes and manage virtual machines and LXC containers from your terminal.</p>
+
+<p align="center">
+  <a href="https://github.com/lz-wang/pve-cli/releases"><img src="https://img.shields.io/github/v/release/lz-wang/pve-cli" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.0-blue" alt="License: MITNC-1.0"></a>
+  <a href="https://codecov.io/gh/lz-wang/pve-cli"><img src="https://codecov.io/gh/lz-wang/pve-cli/graph/badge.svg" alt="Codecov"></a>
+  <a href="https://skills.sh/lz-wang/pve-cli"><img src="https://skills.sh/b/lz-wang/pve-cli" alt="skills.sh installs"></a>
+</p>
+
+## Features
+
+- List nodes, VMs, and containers. Check CPU and memory thresholds.
+- Manage disks, snapshots, and backups. Preview bulk guest operations before confirming them.
+- Send JSON or YAML to stdout and task progress to stderr. Storage, network, and firewall inventories are read-only.
+
+## Installation
+
+### Homebrew (macOS / Linux)
+
+```sh
 brew install lz-wang/tap/pve
+```
+
+To build from source, use Go 1.27 or later. Run `make build` in the repository and use `bin/pve` in place of `pve` below.
+
+## Quick start
+
+Use a Proxmox VE API token with read access to your test node. The wizard saves a profile in `~/.config/pve/config.yaml`. Choose a private credential file or an environment variable for the token secret.
+
+```sh
 pve config add
 pve doctor
+pve node ls
+pve guest ls
 ```
 
-The setup wizard supports hidden token input stored in a separate private
-credential file, or an environment-variable reference. Profiles live in
-`~/.config/pve/config.yaml`. Token values never appear in `config show` or
-doctor output. See the [complete usage guide](docs/usage.md) for configuration,
-creation, disks, snapshots, backups and scripting.
-
-Build from source with Go 1.27 or newer:
-
-```bash
-make build
-bin/pve version
-```
+Check the connection report and the nodes and guests visible to this token. These queries leave workloads running.
 
 ## Agent skill
 
-[![skills.sh](https://skills.sh/b/lz-wang/pve-cli)](https://skills.sh/lz-wang/pve-cli)
-
-The [pve-cli skill](skills/pve-cli/SKILL.md) helps agents select commands, confirm irreversible operations and verify task results.
-Install the `pve` binary separately. With Node.js and npm available, run the first command to install the skill.
-Use the next two commands to check for changes and update only this skill.
+The [pve-cli Skill](skills/pve-cli/SKILL.md) helps agents select commands, confirm irreversible actions, and verify results. Install `pve` separately. Use Node.js and npm for the following commands.
 
 ```sh
 npx skills add lz-wang/pve-cli --skill pve-cli
@@ -40,56 +54,11 @@ npx skills check pve-cli
 npx skills update pve-cli
 ```
 
-For manual installation, select a [release tag](https://github.com/lz-wang/pve-cli/tags) and copy the entire `skills/pve-cli/` directory into your agent's skills directory.
-See [installation and updates](skills/pve-cli/references/installation.md) and [recent changes](skills/pve-cli/references/changes.md).
+For a fixed version, copy the entire `skills/pve-cli/` directory from a [release tag](https://github.com/lz-wang/pve-cli/tags). See [installation](skills/pve-cli/references/installation.md) and [changes](skills/pve-cli/references/changes.md).
 
-## Daily operations
+## Documentation
 
-```bash
-pve node ls
-pve guest ls
-pve guest get 100
-pve vm ls --name debian --sort name
-pve vm get debian-test
-pve vm start 100 --wait
-pve vm shutdown 100 --wait
-pve vm reboot 100 --wait
-pve vm stop 100 --wait
-pve lxc start 200 --wait
-pve lxc shutdown 200 --wait
-pve status
-pve check --cpu-warn 85 --memory-warn 90
-```
-
-Lists, details and operation results support JSON/YAML on stdout; task IDs and
-progress use stderr. Exact names are accepted where documented. `guest` also
-supports bounded bulk lifecycle operations with previews and confirmation.
-
-This tool covers daily deployments and maintenance. It does not provide a Web
-UI, daemon, multi-user control plane, arbitrary REST passthrough, scheduled
-backup policy management, or full HA/Ceph/SDN administration. Storage, network
-and firewall inventory remains read-only.
-
-## Documentation and development
-
-- [English features](docs/guides/features.md) / [中文功能清单](docs/guides/features-zh.md)
-- [Command reference and workflows](docs/usage.md)
-- [JSON/YAML schema](docs/output-schema.md)
-- [v3 contract](docs/guides/compatibility.md), [changelog](CHANGELOG.md)
-- [Validation scope and real PVE acceptance](docs/reports/2026-10-29-v3/README.md)
-
-```bash
-make ci
-make test-race docs-check coverage
-```
-
-Run `make help` to list targets. `make ci` downloads dependencies, checks the
-source, runs tests and builds `bin/pve`. Use `make fmt` to edit formatting.
-`make coverage` writes `coverage.out`. See the [build and release checks](docs/agents/validation.md#本地检查).
-
-Tests use mock backends and local HTTP servers. They require no real PVE
-credentials. Reference documentation is generated by `make docs`.
-
-## 许可证
-
-[MITNC-1.0](LICENSE)（MIT + NO CLAUDE License）。
+- [Features](docs/guides/features.md) · [中文功能清单](docs/guides/features-zh.md)
+- [Commands and workflows](docs/usage.md) · [JSON/YAML schema](docs/output-schema.md) · [v3 compatibility](docs/guides/compatibility.md)
+- [Build and validation](docs/agents/validation.md) · [PVE acceptance report](docs/reports/2026-10-29-v3/README.md)
+- [Changelog](CHANGELOG.md) · [License (MITNC-1.0)](LICENSE)
