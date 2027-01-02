@@ -4,7 +4,7 @@ description: Use the pve CLI to inspect and manage Proxmox VE nodes, VMs, LXC co
 metadata:
   repository: "https://github.com/lz-wang/pve-cli"
   skill-path: "skills/pve-cli"
-  version: "3.6.2"
+  version: "3.7.0"
   cli: "pve"
   min-cli-version: "3.6.0"
 ---

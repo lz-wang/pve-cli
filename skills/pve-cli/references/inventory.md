@@ -5,7 +5,7 @@
 The default configuration is `~/.config/pve/config.yaml`. Use the global `--config PATH` option for a different file. Check the selected endpoint before an operation.
 
 Check `pve config ls --help` and `pve config show --help` for `--output` first.
-These options are unreleased. Through v3.6.2, use the tables for manual inspection only.
+These options require v3.7.0 or later. Through v3.6.2, use the tables for manual inspection only.
 With JSON, read the list from `ls` and the `profiles` array from `show`.
 A missing configuration file causes exit 2 without setup in JSON or YAML mode.
 

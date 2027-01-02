@@ -2,9 +2,17 @@
 
 ## Unreleased
 
+## v3.7.0 - 2027-01-02
+
 - Add JSON and YAML output to `config ls` and `config show`. Keep tables as the default.
+  With JSON or YAML, a missing configuration file causes exit 2 without interactive setup.
 - Show selection and outcome counts before bulk guest tables.
 - Return `[]` for empty top-level JSON lists. Preserve the original spelling of invalid output formats in diagnostics.
+- Document English CLI messages and the original language of user input and external data.
+- Verify release assets before and after upload. Reject mismatched files and Homebrew version downgrades.
+
+Install with `brew install lz-wang/tap/pve` or upgrade with `brew upgrade lz-wang/tap/pve`.
+For manual installation, download the binary for your platform. Verify its SHA-256 against the matching `.sha256` file.
 
 ## v3.6.2 - 2027-01-01
 
